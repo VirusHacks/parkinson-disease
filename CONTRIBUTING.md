@@ -140,4 +140,4 @@ did a substantial part of a change, mention it in the pull request description.
 
 ## Questions
 
-Use GitHub Discussions or open an issue. We're happy to help you get started.
+Ask in [GitHub Discussions](https://github.com/VirusHacks/parkinson-disease/discussions) (Q&A for questions, Ideas for proposals) or open an issue for a bug. The [documentation site](https://virushacks.github.io/parkinson-disease/) covers the environment in detail.
