@@ -8,6 +8,7 @@ from parkinsons_Motor.demo import agent_runner
 @pytest.fixture(autouse=True)
 def forbid_llm_client_resolution(monkeypatch):
     """These helper tests must never need an LLM client or credentials."""
+
     def unexpected_call(*args, **kwargs):
         pytest.fail("_resolve_llm_client must not be called by these tests")
 
@@ -27,8 +28,7 @@ def forbid_llm_client_resolution(monkeypatch):
             {"dbs_amplitude": 0.9, "dbs_pulse_width": 0.12, "dbs_frequency": 120},
         ),
         (
-            '```json\n{"dbs_amplitude": 1.1, "dbs_pulse_width": 0.14, '
-            '"dbs_frequency": 135}\n```',
+            '```json\n{"dbs_amplitude": 1.1, "dbs_pulse_width": 0.14, "dbs_frequency": 135}\n```',
             {"dbs_amplitude": 1.1, "dbs_pulse_width": 0.14, "dbs_frequency": 135},
         ),
         ("{}", {}),
