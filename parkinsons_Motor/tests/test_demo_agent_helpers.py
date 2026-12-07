@@ -27,10 +27,11 @@ def forbid_llm_client_resolution(monkeypatch):
             {"dbs_amplitude": 0.9, "dbs_pulse_width": 0.12, "dbs_frequency": 120},
         ),
         (
-            'CODEFENCEjson\n{"dbs_amplitude": 1.1, "dbs_pulse_width": 0.14, '
-            '"dbs_frequency": 135}\nCODEFENCE',
+            '```json\n{"dbs_amplitude": 1.1, "dbs_pulse_width": 0.14, '
+            '"dbs_frequency": 135}\n```',
             {"dbs_amplitude": 1.1, "dbs_pulse_width": 0.14, "dbs_frequency": 135},
         ),
+        ("{}", {}),
     ],
 )
 def test_parse_json_action_accepts_json_and_wrapped_json(raw: str, expected: dict) -> None:
