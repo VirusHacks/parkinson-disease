@@ -18,6 +18,15 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    # httpx2, which Starlette's TestClient now prefers, needs Python 3.11+ (see pyproject.toml).
+    if sys.version_info < (3, 11):
+        config.addinivalue_line(
+            "filterwarnings",
+            "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+        )
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if config.getoption("--run-network"):
         return

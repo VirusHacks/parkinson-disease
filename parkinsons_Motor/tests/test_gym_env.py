@@ -1,5 +1,7 @@
 """The Gymnasium wrapper matches the environment it wraps and hides privileged state."""
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -15,8 +17,11 @@ TASKS = sorted({t.task_id for t in TASK_REGISTRY.values()})
 
 @pytest.mark.parametrize("task_id", TASKS)
 def test_every_task_is_registered_and_passes_the_gymnasium_checker(task_id):
-    env = gym.make(f"MotorAssist/{task_id}-v0")
-    check_env(env.unwrapped, skip_render_check=True)
+    env = gym.make(f"MotorAssist/{task_id}-v0", rescale_actions=True)
+    # The observations are unbounded by design (docs/RL.md); the checker only advises on it.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message=".*Box observation space (minimum|maximum).*")
+        check_env(env.unwrapped, skip_render_check=True)
 
 
 @pytest.mark.parametrize("task_id", ["easy", "medium", "hard"])

@@ -66,6 +66,8 @@ rl = [
 ]
 dev = [
     "gymnasium>=1.0",
+    # Starlette's TestClient uses httpx2; plain httpx is deprecated there.
+    "httpx2>=2.18; python_version >= '3.11'",
     "pytest>=8.0.0",
     "pytest-cov>=4.0.0",
     "hypothesis>=6.100",
@@ -85,6 +87,14 @@ fail_under = 63
 testpaths = ["tests"]
 markers = [
     "network: talks to the hosted Hugging Face Space (run with --run-network)",
+]
+# Warnings fail the suite, so new deprecations and leaks surface in the PR that causes them.
+filterwarnings = [
+    "error",
+    # FastAPI's on_event is deprecated; replacing it is #54.
+    "ignore:\\s*on_event is deprecated:DeprecationWarning",
+    # anyio's pytest plugin still imports pytest's old CallSpec2 name; remove once anyio updates.
+    "ignore:_pytest.python.CallSpec2 has been renamed:pytest.PytestRemovedIn10Warning",
 ]
 
 [project.scripts]
