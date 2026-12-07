@@ -1,18 +1,44 @@
-"""Tests for episode scoring in parkinsons_Motor.inference."""
+"""Tests for the inference script: import behaviour and episode scoring."""
 
 import importlib
 
 import pytest
 
+# Every environment variable _resolve_llm_config() looks at.
+_CREDENTIAL_VARS = (
+    "LLM_PROVIDER",
+    "OPENAI_API_KEY",
+    "API_KEY",
+    "HF_TOKEN",
+    "API_BASE_URL",
+    "OPENAI_BASE_URL",
+    "HF_API_BASE_URL",
+    "MODEL_NAME",
+    "OPENAI_MODEL",
+    "HF_MODEL_NAME",
+)
+
 
 @pytest.fixture
-def inference(monkeypatch):
-    # The module resolves LLM credentials at import time; give it a dummy token.
-    monkeypatch.setenv("HF_TOKEN", "test-token")
-    monkeypatch.setenv("LLM_PROVIDER", "hf")
+def inference():
+    # Importing needs no credentials (see test below); reload so the fixture
+    # always hands out the module as imported in a clean interpreter.
     import parkinsons_Motor.inference as module
 
     return importlib.reload(module)
+
+
+def test_import_succeeds_without_credentials(monkeypatch):
+    # Regression test for #56: importing the module used to load .env and
+    # resolve LLM credentials at import time, raising RuntimeError when no
+    # credentials were set. Importing must stay side-effect free.
+    for var in _CREDENTIAL_VARS:
+        monkeypatch.delenv(var, raising=False)
+    import parkinsons_Motor.inference as module
+
+    module = importlib.reload(module)
+
+    assert module is not None
 
 
 def test_genuine_zero_grader_score_is_kept(inference):

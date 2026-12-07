@@ -27,6 +27,10 @@ Optional
   OPENAI_MAX_RETRIES              (default: 4)
   INFERENCE_REQUEST_SLEEP_SECONDS Delay between steps  (default: 0.5)
   INFERENCE_TASK_SLEEP_SECONDS    Delay between tasks  (default: 2.0)
+
+Everything above is resolved by `main()` (which also loads `<repo>/.env` for
+local runs), never at import time: importing this module has no side effects
+and needs no credentials, so tests and documentation builds work in CI.
 """
 
 from __future__ import annotations
@@ -34,23 +38,19 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import sys
 import textwrap
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from openai import OpenAI
 
-# ── path setup ────────────────────────────────────────────────────────────────
-PACKAGE_ROOT = Path(__file__).resolve().parent
-REPO_ROOT = PACKAGE_ROOT.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+from parkinsons_Motor import ParkinsonsMotorAction, ParkinsonsMotorEnv
+from parkinsons_Motor.tasks import get_task
 
-from parkinsons_Motor import ParkinsonsMotorAction, ParkinsonsMotorEnv  # noqa: E402
-from parkinsons_Motor.tasks import get_task  # noqa: E402
+# ── .env loader ────────────────────────────────────────────────────────────────
 
-# ── .env loader ───────────────────────────────────────────────────────────────
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_dotenv(path: str = ".env") -> None:
@@ -68,17 +68,15 @@ def _load_dotenv(path: str = ".env") -> None:
             os.environ.setdefault(key, value)
 
 
-_load_dotenv()
-
-
 # ── config ────────────────────────────────────────────────────────────────────
 
-ENV_URL = os.getenv("ENV_URL", "https://virustechhacks-parkinsons-motor.hf.space")
-
+DEFAULT_ENV_URL = "https://virustechhacks-parkinsons-motor.hf.space"
 OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
 OPENAI_DEFAULT_MODEL = "gpt-4o-mini"
 HF_ROUTER_DEFAULT_URL = "https://router.huggingface.co/v1"
 HF_DEFAULT_MODEL = "Qwen/Qwen2.5-72B-Instruct"
+
+DEFAULT_TASKS = ["easy", "medium", "hard"]
 
 
 def _resolve_llm_config() -> tuple[str, str, str, str]:
@@ -128,28 +126,65 @@ def _env_int(name: str, default: int) -> int:
     return int(raw) if raw else default
 
 
-LLM_PROVIDER, API_KEY, API_BASE_URL, MODEL_NAME = _resolve_llm_config()
+def _resolve_tasks() -> list[str]:
+    tasks = [
+        t.strip()
+        for t in os.getenv("INFERENCE_TASKS", ",".join(DEFAULT_TASKS)).split(",")
+        if t.strip()
+    ]
+    return tasks or list(DEFAULT_TASKS)
 
-DEFAULT_TASKS = ["easy", "medium", "hard"]
-TASKS: list[str] = [
-    t.strip() for t in os.getenv("INFERENCE_TASKS", ",".join(DEFAULT_TASKS)).split(",") if t.strip()
-] or DEFAULT_TASKS
 
-TEMPERATURE = _env_float("OPENAI_TEMPERATURE", 0.2)
-MAX_TOKENS = _env_int("OPENAI_MAX_TOKENS", 300)
-REQUEST_TIMEOUT_SECONDS = _env_float("OPENAI_REQUEST_TIMEOUT_SECONDS", 120.0)
-MAX_RETRIES = _env_int("OPENAI_MAX_RETRIES", 4)
-REQUEST_SLEEP_SECONDS = _env_float("INFERENCE_REQUEST_SLEEP_SECONDS", 0.5)
-TASK_SLEEP_SECONDS = _env_float("INFERENCE_TASK_SLEEP_SECONDS", 2.0)
+@dataclass(frozen=True)
+class InferenceConfig:
+    """The run configuration `main()` resolves once, after loading `.env`.
 
-# per-task step limits and thresholds from task definitions
-_MAX_STEPS: dict[str, int] = {}
-_THRESHOLDS: dict[str, float] = {}
-for _task_id in TASKS:
-    _t = get_task(_task_id)
-    _MAX_STEPS[_task_id] = _env_int(f"INFERENCE_MAX_STEPS_{_task_id.upper()}", _t.n_steps)
-    _THRESHOLDS[_task_id] = _env_float(
-        f"INFERENCE_SUCCESS_THRESHOLD_{_task_id.upper()}", _t.success_threshold
+    Nothing here is read at import time, so importing this module stays
+    side-effect free (no credentials, no `.env`, no `sys.path` changes).
+    """
+
+    provider: str
+    api_key: str
+    base_url: str
+    model_name: str
+    env_url: str
+    tasks: tuple[str, ...]
+    temperature: float
+    max_tokens: int
+    request_timeout_seconds: float
+    max_retries: int
+    request_sleep_seconds: float
+    task_sleep_seconds: float
+
+
+def _resolve_config() -> InferenceConfig:
+    """Resolve the full run configuration. Call after `_load_dotenv()`."""
+    provider, api_key, base_url, model_name = _resolve_llm_config()
+    return InferenceConfig(
+        provider=provider,
+        api_key=api_key,
+        base_url=base_url,
+        model_name=model_name,
+        env_url=os.getenv("ENV_URL", DEFAULT_ENV_URL),
+        tasks=tuple(_resolve_tasks()),
+        temperature=_env_float("OPENAI_TEMPERATURE", 0.2),
+        max_tokens=_env_int("OPENAI_MAX_TOKENS", 300),
+        request_timeout_seconds=_env_float("OPENAI_REQUEST_TIMEOUT_SECONDS", 120.0),
+        max_retries=_env_int("OPENAI_MAX_RETRIES", 4),
+        request_sleep_seconds=_env_float("INFERENCE_REQUEST_SLEEP_SECONDS", 0.5),
+        task_sleep_seconds=_env_float("INFERENCE_TASK_SLEEP_SECONDS", 2.0),
+    )
+
+
+def _task_max_steps(task_id: str) -> int:
+    """Per-task step limit; INFERENCE_MAX_STEPS_<TASK> overrides the task default."""
+    return _env_int(f"INFERENCE_MAX_STEPS_{task_id.upper()}", get_task(task_id).n_steps)
+
+
+def _task_success_threshold(task_id: str) -> float:
+    """Per-task success threshold; INFERENCE_SUCCESS_THRESHOLD_<TASK> overrides it."""
+    return _env_float(
+        f"INFERENCE_SUCCESS_THRESHOLD_{task_id.upper()}", get_task(task_id).success_threshold
     )
 
 
@@ -251,24 +286,27 @@ def _action_from_dict(d: dict | None, target_output: float = 0.0) -> ParkinsonsM
     )
 
 
-def _call_llm(client: OpenAI, step: int, obs: dict, task_id: str, history: list[str]) -> str:
-    for attempt in range(MAX_RETRIES):
+def _call_llm(
+    client: OpenAI, step: int, obs: dict, task_id: str, history: list[str], config: InferenceConfig
+) -> str:
+    for attempt in range(config.max_retries):
         try:
             response = client.chat.completions.create(
-                model=MODEL_NAME,
+                model=config.model_name,
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
                     {"role": "user", "content": _build_user_prompt(step, obs, task_id, history)},
                 ],
-                temperature=TEMPERATURE,
-                max_tokens=MAX_TOKENS,
-                timeout=REQUEST_TIMEOUT_SECONDS,
+                temperature=config.temperature,
+                max_tokens=config.max_tokens,
+                timeout=config.request_timeout_seconds,
             )
             return (response.choices[0].message.content or "").strip()
         except Exception as exc:
             delay = min(2**attempt, 16)
             print(
-                f"[WARN] LLM attempt {attempt + 1}/{MAX_RETRIES} failed: {exc}. Retrying in {delay}s…",
+                f"[WARN] LLM attempt {attempt + 1}/{config.max_retries} failed: {exc}. "
+                f"Retrying in {delay}s…",
                 flush=True,
             )
             time.sleep(delay)
@@ -315,10 +353,12 @@ def _episode_score(grader_score: float | None, rewards: list[float]) -> float:
     return 0.0
 
 
-async def run_task(env: ParkinsonsMotorEnv, client: OpenAI, task_id: str) -> tuple[float, bool]:
-    max_steps = _MAX_STEPS[task_id]
-    threshold = _THRESHOLDS[task_id]
-    log_start(task=task_id, env_url=ENV_URL, model=MODEL_NAME)
+async def run_task(
+    env: ParkinsonsMotorEnv, client: OpenAI, task_id: str, config: InferenceConfig
+) -> tuple[float, bool]:
+    max_steps = _task_max_steps(task_id)
+    threshold = _task_success_threshold(task_id)
+    log_start(task=task_id, env_url=config.env_url, model=config.model_name)
 
     rewards: list[float] = []
     history: list[str] = []
@@ -337,7 +377,7 @@ async def run_task(env: ParkinsonsMotorEnv, client: OpenAI, task_id: str) -> tup
             if result.done:
                 break
 
-            raw_text = _call_llm(client, step, obs_dict, task_id, history)
+            raw_text = _call_llm(client, step, obs_dict, task_id, history, config)
             action_dict = _parse_action(raw_text)
             action = _action_from_dict(
                 action_dict, target_output=obs_dict.get("target_output", 0.0)
@@ -379,8 +419,8 @@ async def run_task(env: ParkinsonsMotorEnv, client: OpenAI, task_id: str) -> tup
                 f"reward={reward:+.4f}"
             )
 
-            if not done and REQUEST_SLEEP_SECONDS > 0:
-                await asyncio.sleep(REQUEST_SLEEP_SECONDS)
+            if not done and config.request_sleep_seconds > 0:
+                await asyncio.sleep(config.request_sleep_seconds)
 
             if done:
                 grader_score = obs_dict.get("grader_score", -1.0)
@@ -402,27 +442,30 @@ async def run_task(env: ParkinsonsMotorEnv, client: OpenAI, task_id: str) -> tup
 
 
 async def main() -> None:
-    print(f"[INFO] Provider : {LLM_PROVIDER}", flush=True)
-    print(f"[INFO] Model    : {MODEL_NAME}", flush=True)
-    print(f"[INFO] Env URL  : {ENV_URL}", flush=True)
-    print(f"[INFO] Tasks    : {TASKS}", flush=True)
+    _load_dotenv()
+    config = _resolve_config()
 
-    client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY)
+    print(f"[INFO] Provider : {config.provider}", flush=True)
+    print(f"[INFO] Model    : {config.model_name}", flush=True)
+    print(f"[INFO] Env URL  : {config.env_url}", flush=True)
+    print(f"[INFO] Tasks    : {list(config.tasks)}", flush=True)
+
+    client = OpenAI(base_url=config.base_url, api_key=config.api_key)
 
     # Connect directly to the live HF Space (or local server) - no Docker needed.
-    env = ParkinsonsMotorEnv(base_url=ENV_URL)
+    env = ParkinsonsMotorEnv(base_url=config.env_url)
     await env.connect()
 
     all_scores: dict[str, float] = {}
     all_success: dict[str, bool] = {}
 
     try:
-        for idx, task_id in enumerate(TASKS):
-            score, success = await run_task(env, client, task_id)
+        for idx, task_id in enumerate(config.tasks):
+            score, success = await run_task(env, client, task_id, config)
             all_scores[task_id] = score
             all_success[task_id] = success
-            if idx < len(TASKS) - 1 and TASK_SLEEP_SECONDS > 0:
-                await asyncio.sleep(TASK_SLEEP_SECONDS)
+            if idx < len(config.tasks) - 1 and config.task_sleep_seconds > 0:
+                await asyncio.sleep(config.task_sleep_seconds)
     finally:
         try:
             await env.close()
@@ -430,7 +473,7 @@ async def main() -> None:
             print(f"[WARN] env.close() raised: {exc}", flush=True)
 
     print("\n[SUMMARY]", flush=True)
-    for task_id in TASKS:
+    for task_id in config.tasks:
         s = all_scores.get(task_id, 0.0)
         ok = all_success.get(task_id, False)
         print(f"  task={task_id:<30} score={s:.4f}  success={str(ok).lower()}", flush=True)
