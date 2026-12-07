@@ -28,6 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
@@ -77,6 +78,8 @@ omit = ["*/tests/*", "*/static/*"]
 
 [tool.coverage.report]
 skip_empty = true
+# Total coverage was 64.6% when this floor was set; raise it as tests are added.
+fail_under = 63
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
