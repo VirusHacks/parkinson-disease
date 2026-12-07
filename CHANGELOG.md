@@ -13,13 +13,54 @@ graders or reported results is called out explicitly.
   episode length, on a Kaggle T4. Results are in `outputs/eval/adapter/` and on the leaderboard.
   The adapter scores below its base model on easy (0.736 vs 0.784), about the same on medium
   (0.542 vs 0.525) and hard (0.346 vs 0.345), and below the projected † scores
-  ([docs/EVALUATING_THE_ADAPTER.md](docs/EVALUATING_THE_ADAPTER.md)).
+  ([docs/EVALUATING_THE_ADAPTER.md](docs/EVALUATING_THE_ADAPTER.md)) (#281, @Dash10107).
+
+### Added
+- `docs/TUTORIAL.md`, a 10-minute tutorial: write a first controller, register it, score it on
+  seeds 0–9 and compare it with the leaderboard (#309, @Boarreto).
+- Measured environment throughput. `scripts/benchmark_speed.py` reports steps/s and episodes/s on
+  easy, medium and hard, and `docs/RL.md` has a Throughput section with the numbers and the
+  machine they came from (#307, @Boarreto).
+- Pyright static type checking for the core packages, in CI and through `make` (#298,
+  @vrishank-na).
+- Offline tests for the demo agent's helpers, including fenced and empty JSON actions (#294,
+  @diversfn).
+- Smoke tests for the rollout-collection CLI (#305, @Boarreto), and tests for the
+  `clinical_benchmark` helpers and `compare_to_literature` (#303, @Boarreto).
+- CI also tests on Python 3.14 and fails when total coverage drops below 63% (#276, @Dash10107).
+- Each release has the built package and signed build provenance attached (#280, @Dash10107).
+- An OpenSSF Scorecard is published and shown in the README (#272, @Dash10107).
+- Repository automation: issue claiming, notices on duplicate pull requests, welcome messages for
+  new contributors and merging of Dependabot updates (#297, @Dash10107).
 
 ### Changed
+- Python 3.11 or newer is required, and dependencies with known vulnerabilities were updated
+  (#278, @Dash10107).
+- Importing `parkinsons_Motor.inference` no longer loads `.env`, edits `sys.path` or requires
+  `HF_TOKEN`. `main()` resolves the LLM configuration, so the module can be imported in CI, docs
+  builds and tests without credentials (#296, @Daronely).
+- The test suite fails on warnings (#274, @Dash10107).
 - The Docker image builds from a pinned base, `ghcr.io/meta-pytorch/openenv-base` at digest
   `sha256:7a72511dd24b…` (tag `sha-d2099e0`, what `latest` pointed to on 2026-12-07), instead of
   whatever `:latest` is at build time, so Space rebuilds are reproducible. Dependabot proposes
-  digest updates.
+  digest updates (#304, @Boarreto).
+- The README and docs describe MotorAssistEnv as a research project and link the leaderboard
+  (#249, @Dash10107).
+- Questions go to GitHub Discussions, linked from the new-issue page, and the package's
+  Documentation URL points to the documentation site (#260, @Dash10107).
+- `openai` updated from 2.x to 3.x (#212). Other dependencies and CI actions received routine
+  Dependabot updates (#211, #250–#256, #261–#269, #306, #308).
+
+### Fixed
+- The rollout-collection CLI failed every episode with `ModuleNotFoundError` because of a stale
+  import (#305, @Boarreto).
+- The evaluation CLIs crashed under `python -OO`, where docstrings are stripped; found by pyright
+  (#298, @vrishank-na).
+- The test suite passes on Windows. Markdown and JSON files are read and written as UTF-8, and the
+  leaderboard stores POSIX paths, so regenerating it on Windows does not change the committed
+  files (#301, @Boarreto).
+- The server prewarms calibration in a lifespan handler instead of the deprecated
+  `@app.on_event("startup")` (#302, @Boarreto).
 
 ## [0.2.0] - 2026-12-05
 
