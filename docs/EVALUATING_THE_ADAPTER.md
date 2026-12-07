@@ -63,7 +63,35 @@ Batching and the 256-token default are what make it practical.
 Batched greedy decoding can differ from unbatched decoding in rare tokens, because padding
 changes low-order bits.
 
-## Partial results so far
+## Results
+
+The full protocol ran on a Kaggle Tesla T4 on 2026-12-07, at commit `fb15dd9`. It took 93 minutes.
+Raw episodes are in [`outputs/eval/adapter/results.jsonl`](../outputs/eval/adapter/results.jsonl),
+and the summary, with versions and environment, is in
+[`outputs/eval/adapter/summary.json`](../outputs/eval/adapter/summary.json). Seeds 101, 202, 303,
+404 and 505; greedy decoding; `max_new_tokens=256`; full episode length.
+
+| Task | Adapter on | Adapter off (base) | Paired difference | Adapter better |
+|---|---|---|---|---|
+| easy | 0.736 ± 0.014, pass 5/5, 5.4 invalid actions | 0.784 ± 0.033, pass 5/5, 0 invalid | −0.048 | 0/5 seeds |
+| medium | 0.542 ± 0.010, pass 5/5, 0.4 invalid | 0.525 ± 0.014, pass 4/5, 0 invalid | +0.017 | 4/5 seeds |
+| hard | 0.346 ± 0.011, pass 0/5, 9.8 invalid | 0.345 ± 0.003, pass 0/5, 0 invalid | +0.002 | 4/5 seeds |
+
+(± is the sample standard deviation over seeds.)
+
+What this shows:
+
+- **Easy:** the adapter is worse than its own base model on every seed. It also produces invalid
+  actions, which the base model never does.
+- **Medium:** the adapter is slightly better and passes one more seed. The difference is small
+  next to the spread over five seeds.
+- **Hard:** the two are indistinguishable, and neither passes.
+- **Projections:** these measurements are below the projected scores marked † elsewhere in the
+  docs (easy 0.830, medium 0.610, hard 0.480; see
+  [#60](https://github.com/VirusHacks/parkinson-disease/issues/60)). Those projections still need
+  a committed run to back them.
+
+### Earlier spot check
 
 Four easy episodes played one at a time on a SageMaker T4 (`max_new_tokens=1024`, before the
 batched script existed):
@@ -74,4 +102,4 @@ batched script existed):
 | 202 | 0.735 (6 invalid) | 0.832 (0 invalid) |
 
 Both seeds pass the easy threshold either way. On both, the base model scored higher and never
-produced an invalid action. Two seeds can't establish an effect; the full run above is what will.
+produced an invalid action. Two seeds couldn't establish an effect; the full run above supersedes this check.

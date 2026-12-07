@@ -1,0 +1,188 @@
+{
+  "meta": {
+    "adapter": "virustechhacks/dbs-grpo-qwen3-4b",
+    "adapter_revision": "177202ccb734118a568bf7c33369dbc8191a7fe3",
+    "base": "unsloth/Qwen3-4B-unsloth-bnb-4bit",
+    "base_revision": "bbe12ebf9362b3bcbf44e826e4c98910f2c02e72",
+    "protocol": {
+      "tasks": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "seeds": [
+        101,
+        202,
+        303,
+        404,
+        505
+      ],
+      "max_turns": "full task length",
+      "temperature": 0.0,
+      "max_new_tokens": 256,
+      "max_prompt_length": 1280,
+      "enable_thinking": false,
+      "base_variant": "same model with the LoRA adapter disabled",
+      "decoding": "greedy, batched across concurrent episodes (left padding)"
+    },
+    "dry_run": false,
+    "environment": {
+      "python": "3.13.16",
+      "torch": "2.11.0+cu130",
+      "cuda": "13.0",
+      "gpu": "Tesla T4",
+      "transformers": "4.57.1",
+      "peft": "0.17.1",
+      "bitsandbytes": "0.48.1"
+    },
+    "generate_batches": 300,
+    "generate_minutes": 91.0,
+    "elapsed_minutes": 92.8
+  },
+  "results": {
+    "easy": {
+      "trained": {
+        "n": 5,
+        "seeds": [
+          505,
+          303,
+          101,
+          404,
+          202
+        ],
+        "mean_score": 0.7355858569746313,
+        "sample_std": 0.013854554639855807,
+        "min_score": 0.7196110312038979,
+        "max_score": 0.755479864991605,
+        "pass_rate": 1.0,
+        "mean_invalid_actions": 5.4,
+        "n_truncated": 0
+      },
+      "base": {
+        "n": 5,
+        "seeds": [
+          505,
+          404,
+          101,
+          202,
+          303
+        ],
+        "mean_score": 0.7839769829998698,
+        "sample_std": 0.03273409749063147,
+        "min_score": 0.7519565323744126,
+        "max_score": 0.8319227879286986,
+        "pass_rate": 1.0,
+        "mean_invalid_actions": 0,
+        "n_truncated": 0
+      },
+      "paired_difference": {
+        "n": 5,
+        "mean": -0.0483911260252385,
+        "per_seed": [
+          -0.011915955166859726,
+          -0.07644292293709354,
+          -0.061018384078374566,
+          -0.07261704448276407,
+          -0.019961323461100577
+        ],
+        "trained_better": 0
+      }
+    },
+    "medium": {
+      "trained": {
+        "n": 5,
+        "seeds": [
+          101,
+          404,
+          505,
+          202,
+          303
+        ],
+        "mean_score": 0.5418573716892052,
+        "sample_std": 0.009554617438649706,
+        "min_score": 0.5261197891335612,
+        "max_score": 0.5522397580612888,
+        "pass_rate": 1.0,
+        "mean_invalid_actions": 0.4,
+        "n_truncated": 0
+      },
+      "base": {
+        "n": 5,
+        "seeds": [
+          404,
+          101,
+          505,
+          202,
+          303
+        ],
+        "mean_score": 0.5251092454036538,
+        "sample_std": 0.013600159161019316,
+        "min_score": 0.5070600262266209,
+        "max_score": 0.5443143353340558,
+        "pass_rate": 0.8,
+        "mean_invalid_actions": 0,
+        "n_truncated": 0
+      },
+      "paired_difference": {
+        "n": 5,
+        "mean": 0.016748126285551425,
+        "per_seed": [
+          0.02249134847262846,
+          0.023577142560661013,
+          0.019517901281628225,
+          -0.0009055237941008043,
+          0.019059762906940225
+        ],
+        "trained_better": 4
+      }
+    },
+    "hard": {
+      "trained": {
+        "n": 5,
+        "seeds": [
+          404,
+          101,
+          303,
+          202,
+          505
+        ],
+        "mean_score": 0.3461281576835554,
+        "sample_std": 0.01113081705839184,
+        "min_score": 0.3282878505183413,
+        "max_score": 0.3550289682331234,
+        "pass_rate": 0.0,
+        "mean_invalid_actions": 9.8,
+        "n_truncated": 0
+      },
+      "base": {
+        "n": 5,
+        "seeds": [
+          202,
+          404,
+          505,
+          303,
+          101
+        ],
+        "mean_score": 0.3445697482761691,
+        "sample_std": 0.0030275672128129687,
+        "min_score": 0.34055350146902935,
+        "max_score": 0.34792263924568817,
+        "pass_rate": 0.0,
+        "mean_invalid_actions": 0,
+        "n_truncated": 0
+      },
+      "paired_difference": {
+        "n": 5,
+        "mean": 0.0015584094073863297,
+        "per_seed": [
+          0.0021479598940272737,
+          0.00710632898743524,
+          0.006640760638930487,
+          -0.018969035710934168,
+          0.010866033227472816
+        ],
+        "trained_better": 4
+      }
+    }
+  }
+}

@@ -8,6 +8,13 @@ graders or reported results is called out explicitly.
 
 ## [Unreleased]
 
+### Results and reproducibility
+- First full measurement of the released adapter against its base model: 3 tasks × 5 seeds, full
+  episode length, on a Kaggle T4. Results are in `outputs/eval/adapter/` and on the leaderboard.
+  The adapter scores below its base model on easy (0.736 vs 0.784), about the same on medium
+  (0.542 vs 0.525) and hard (0.346 vs 0.345), and below the projected † scores
+  ([docs/EVALUATING_THE_ADAPTER.md](docs/EVALUATING_THE_ADAPTER.md)).
+
 ## [0.2.0] - 2026-12-05
 
 Open-source release: readiness work, evaluation tooling and a Gymnasium interface.
