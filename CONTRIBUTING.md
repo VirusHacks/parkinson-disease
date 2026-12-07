@@ -66,7 +66,9 @@ Docs live in `docs/` and are published as a site; preview it with `make docs`.
 Adding a policy, a patient profile or a task? [docs/EXTENDING.md](docs/EXTENDING.md) walks
 through each, including how to put a policy on the leaderboard.
 
-1. **Open or find an issue** describing the problem, unless it's a typo-sized fix.
+1. **Open or find an issue** describing the problem, unless it's a typo-sized fix. To work on an existing
+   issue, comment `/take` on it first: it's assigned to you, so nobody else writes the same
+   change.
 2. **Branch from `main`** in your fork. Name it `<type>/<short-description>`, e.g.
    `fix/grader-nan-on-empty-episode`.
 3. **Keep the change focused.** One logical change per pull request makes review fast and

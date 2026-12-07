@@ -1,0 +1,31 @@
+name: Welcome
+
+# Greets people opening their first issue or pull request in this repository.
+on:
+  issues:
+    types: [opened]
+  # Only posts a comment; it never checks out or runs the pull request's code.
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  welcome:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0
+        with:
+          issue_message: |
+            Thanks for opening your first issue in MotorAssistEnv! A maintainer will take a look. If you'd like to work on it yourself, comment `/take`.
+          pr_message: |
+            Thanks for your first pull request to MotorAssistEnv!
+            - CI runs once a maintainer approves it, which is normal for first-time contributors.
+            - Formatting is checked: run `make format` (or `uvx ruff@0.17.6 format .`) before pushing.
+            - Please make sure the description says `Fixes #<issue>`.
+
+            See [CONTRIBUTING.md](https://github.com/VirusHacks/parkinson-disease/blob/main/CONTRIBUTING.md) for the rest.

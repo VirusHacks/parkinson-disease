@@ -23,3 +23,11 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks  # blocks commits containing API keys and other secrets
+
+# pre-commit.ci (free for public repositories) runs these hooks on every pull request and pushes a
+# commit with the automatic fixes, so contributors don't have to re-run the formatter by hand.
+ci:
+  autofix_prs: true
+  autofix_commit_msg: "style: apply pre-commit fixes"
+  autoupdate_schedule: monthly
+  autoupdate_commit_msg: "chore: update pre-commit hooks"
