@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable
 from datetime import date
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
+from typing import Any, TypedDict
 
 from scipy import stats
 
@@ -52,12 +53,21 @@ POLICIES: dict[str, Callable] = {
 }
 
 
+class EpisodeRun(TypedDict):
+    """One scripted-policy episode, as returned by :func:`run_episode`."""
+
+    score: float
+    success: bool
+    patient_profile_id: Any
+    score_details: dict[str, Any]
+
+
 def run_episode(
     task_id: str,
     seed: int,
     policy_fn: Callable,
     patient_profile_id: str | None = None,
-) -> dict[str, object]:
+) -> EpisodeRun:
     env = ParkinsonsMotorEnvironment()
     obs = env.reset(task_id=task_id, seed=seed, patient_profile_id=patient_profile_id)
     profile_id = obs.metadata["patient_profile_id"]

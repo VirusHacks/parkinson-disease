@@ -149,7 +149,7 @@ def build(root: Path = REPO_ROOT) -> tuple[str, list[dict[str, Any]]]:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--rerun", action="store_true", help="regenerate the scripted baselines first")
     args = ap.parse_args(argv)
     if args.rerun:

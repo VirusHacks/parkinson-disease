@@ -98,6 +98,19 @@ filterwarnings = [
     "ignore:'click.utils.get_(binary|text)_stream' is deprecated:DeprecationWarning",
 ]
 
+[tool.pyright]
+# Static type checking for the core packages (`make typecheck`, CI job `typecheck`).
+# training/ is left out on purpose: it depends on GPU-only libraries that are not installed here.
+include = ["core", "server", "tasks", "graders", "policies", "evaluation", "gym_env.py"]
+exclude = ["training", "tests", "static", "**/__pycache__", ".venv"]
+typeCheckingMode = "basic"
+pythonVersion = "3.11"
+venvPath = "."
+venv = ".venv"
+# The package imports itself as `parkinsons_Motor.*`, mapped to this folder via package-dir;
+# pyright cannot follow setuptools' editable-install hook, so resolve it from the parent folder.
+extraPaths = [".."]
+
 [project.scripts]
 # Server entry point - enables running via: uv run --project . server
 # or: python -m parkinsons_Motor.server.app

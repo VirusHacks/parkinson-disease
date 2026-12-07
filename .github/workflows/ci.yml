@@ -15,6 +15,7 @@ concurrency:
 
 env:
   RUFF_VERSION: "0.17.6"
+  PYRIGHT_VERSION: "1.1.414"
 
 jobs:
   lint:
@@ -30,6 +31,27 @@ jobs:
         run: uvx "ruff@${RUFF_VERSION}" check --output-format=github .
       - name: ruff format --check
         run: uvx "ruff@${RUFF_VERSION}" format --check .
+
+  typecheck:
+    name: Type check (pyright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: parkinsons_Motor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          python-version: "3.11" # oldest supported version, matches [tool.pyright] pythonVersion
+          enable-cache: true
+          cache-dependency-glob: parkinsons_Motor/uv.lock
+      - name: Install (locked)
+        run: uv sync --locked --extra dev
+      - name: pyright
+        run: uvx "pyright@${PYRIGHT_VERSION}"
 
   test:
     name: Tests (Python ${{ matrix.python-version }})

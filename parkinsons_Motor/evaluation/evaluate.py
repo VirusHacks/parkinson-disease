@@ -73,9 +73,10 @@ def evaluate(
             if trajectories is not None:
                 from parkinsons_Motor.training.trajectory import DBSTrajectoryDataset
 
-                DBSTrajectoryDataset([r.trajectory for r in runs]).save_jsonl(
-                    trajectories, append=True
-                )
+                # run_episode(record=True) always attaches a trajectory.
+                DBSTrajectoryDataset(
+                    [r.trajectory for r in runs if r.trajectory is not None]
+                ).save_jsonl(trajectories, append=True)
             summary = summarize_scores(r.score for r in runs)
             summary["success_rate"] = sum(r.success for r in runs) / len(runs)
             summary["threshold"] = TASK_REGISTRY[task_id].success_threshold
@@ -123,7 +124,7 @@ def write_report(report: dict[str, Any], out: Path) -> tuple[Path, Path]:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--policies", nargs="+", default=list_policies(), choices=list_policies())
     ap.add_argument(
         "--tasks", nargs="+", default=["easy", "medium", "hard"], choices=list(TASK_REGISTRY)

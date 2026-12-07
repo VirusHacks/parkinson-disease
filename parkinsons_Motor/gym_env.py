@@ -163,7 +163,8 @@ class MotorAssistGymEnv(gym.Env):
                 episode_success=bool(obs.episode_success),
                 grader_components=dict(obs.grader_components),
             )
-        dense = float(obs.reward)
+        # reward is Optional on the OpenEnv base type, but step() always sets it.
+        dense = float(obs.reward or 0.0)
         reward = {
             "dense": dense,
             "dense+terminal": dense + grade,
