@@ -1,0 +1,3 @@
+# The 3D viewer (static/, ~67 MB) is served from a source checkout or the Docker image, not the package.
+prune static
+global-exclude __pycache__ *.py[cod]
