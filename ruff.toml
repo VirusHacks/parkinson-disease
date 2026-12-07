@@ -1,6 +1,6 @@
 # Ruff configuration for the whole repository (package, scripts, tests).
 # Run `ruff check .` and `ruff format .` from the repository root.
-target-version = "py310"
+target-version = "py311"
 line-length = 100
 extend-exclude = [
     "parkinsons_Motor/static",  # vendored third-party viewer (see THIRD_PARTY_NOTICES.md)

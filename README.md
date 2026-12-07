@@ -279,7 +279,7 @@ That is what a principled two-stage training pipeline does. A smaller model, tra
 
 ## Installation
 
-Requirements: Python ≥ 3.10, [uv](https://docs.astral.sh/uv/) and [Git LFS](https://git-lfs.com)
+Requirements: Python ≥ 3.11, [uv](https://docs.astral.sh/uv/) and [Git LFS](https://git-lfs.com)
 (the calibration data is stored in LFS; without it the environment can't load).
 
 ```bash

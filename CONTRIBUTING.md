@@ -18,7 +18,7 @@ By taking part you agree to follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 ## Development setup
 
-Requirements: Python ≥ 3.10, [uv](https://docs.astral.sh/uv/), and
+Requirements: Python ≥ 3.11, [uv](https://docs.astral.sh/uv/), and
 [Git LFS](https://git-lfs.com). The calibration data is stored in LFS. Without it you get
 pointer files, and the environment fails to load.
 

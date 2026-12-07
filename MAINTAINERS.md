@@ -12,7 +12,7 @@ Review requests are routed automatically by [`.github/CODEOWNERS`](./.github/COD
 ## How changes are accepted
 
 - Every change goes through a pull request. Nothing is pushed directly to `main`.
-- A pull request is merged when CI passes (lint, tests on Python 3.10–3.13, the Docker image) and a
+- A pull request is merged when CI passes (lint, tests on Python 3.11–3.13, the Docker image) and a
   maintainer other than the author approves it. Pull requests are squash-merged.
 - **Changes that affect results** (environment dynamics, calibration, events, rewards, graders,
   task definitions, or files in `outputs/`) need approval from a maintainer of that area. They

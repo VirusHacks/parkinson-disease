@@ -24,7 +24,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -32,7 +31,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     # Core OpenEnv runtime (provides FastAPI server + HTTP client types)
     # install from github
@@ -67,7 +66,7 @@ rl = [
 dev = [
     "gymnasium>=1.0",
     # Starlette's TestClient uses httpx2; plain httpx is deprecated there.
-    "httpx2>=2.18; python_version >= '3.11'",
+    "httpx2>=2.18",
     "pytest>=8.0.0",
     "pytest-cov>=4.0.0",
     "hypothesis>=6.100",
@@ -95,6 +94,8 @@ filterwarnings = [
     "ignore:\\s*on_event is deprecated:DeprecationWarning",
     # anyio's pytest plugin still imports pytest's old CallSpec2 name; remove once anyio updates.
     "ignore:_pytest.python.CallSpec2 has been renamed:pytest.PytestRemovedIn10Warning",
+    # typer (imported by gradio) still calls deprecated click helpers; remove once typer updates.
+    "ignore:'click.utils.get_(binary|text)_stream' is deprecated:DeprecationWarning",
 ]
 
 [project.scripts]
