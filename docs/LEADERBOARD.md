@@ -11,6 +11,8 @@ Projected scores and placeholder records are not included; see
 
 | Policy | Kind | easy | medium | hard | Source |
 |---|---|---|---|---|---|
+| Qwen3-4B + GRPO LoRA | LLM | 0.736 [0.718, 0.753] (100%, n=5) | 0.542 [0.530, 0.554] (100%, n=5) | 0.346 [0.332, 0.360] (0%, n=5) | [`outputs/eval/adapter/summary.json`](../outputs/eval/adapter/summary.json) |
+| Qwen3-4B (adapter off) | LLM | 0.784 [0.743, 0.825] (100%, n=5) | 0.525 [0.508, 0.542] (80%, n=5) | 0.345 [0.341, 0.348] (0%, n=5) | [`outputs/eval/adapter/summary.json`](../outputs/eval/adapter/summary.json) |
 | safety_aware | scripted | 0.518 [0.496, 0.540] (0%, n=10) | 0.296 [0.279, 0.312] (0%, n=10) | 0.341 [0.318, 0.363] (0%, n=10) | [`outputs/eval/baselines.json`](../outputs/eval/baselines.json) |
 | Qwen2.5-72B-Instruct (zero-shot) | zero-shot LLM | 0.773 [0.679, 0.867] (100%, n=3) | 0.514 [0.465, 0.563] (33%, n=3) | 0.289 [0.234, 0.344] (0%, n=3) | [`outputs/benchmark/qwen25_72b/model_summary.json`](../outputs/benchmark/qwen25_72b/model_summary.json) |
 | heuristic | scripted | 0.721 [0.690, 0.751] (100%, n=10) | 0.490 [0.468, 0.511] (10%, n=10) | 0.238 [0.200, 0.276] (0%, n=10) | [`outputs/eval/baselines.json`](../outputs/eval/baselines.json) |
