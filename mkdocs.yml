@@ -26,6 +26,7 @@ nav:
       - Benchmark grade: BENCHMARK_GRADE.md
       - Glossary: GLOSSARY.md
   - Using it:
+      - Your first contribution: CONTRIBUTOR_START.md
       - "Tutorial: your first controller": TUTORIAL.md
       - Training with RL libraries: RL.md
       - Extending: EXTENDING.md

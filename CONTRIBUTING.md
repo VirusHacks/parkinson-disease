@@ -5,6 +5,10 @@ docs, new tasks and patient profiles, baselines, and critiques of the modelling 
 
 By taking part you agree to follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
+New here? [Your first contribution](./docs/CONTRIBUTOR_START.md) helps you choose a task,
+run the relevant checks and ask for help. Most documentation and Python testing tasks need
+neither a GPU nor medical background.
+
 ## Ways to contribute
 
 - **Report a bug** or **propose a feature** with the issue forms.
@@ -83,7 +87,7 @@ through each, including how to put a policy on the leaderboard.
 
 ## The test suite
 
-`cd parkinsons_Motor && uv run pytest` (or `make test`) runs about 500 tests in a few seconds.
+`cd parkinsons_Motor && uv run pytest` (or `make test`) runs the offline test suite.
 If one fails, this table says what it protects:
 
 | Test file | Protects |

@@ -1,0 +1,46 @@
+name: Contributor task proposal
+description: Propose a useful, bounded task with enough context for someone else to pick up.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check existing issues first. Maintainers will confirm the scope and difficulty before
+        applying good first issue or help wanted. A small diff is not always a beginner task.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe who benefits and the current behavior or missing capability.
+    validations:
+      required: true
+  - type: textarea
+    id: starting-points
+    attributes:
+      label: Starting files and related work
+      description: Link source files, examples and related issues. Identify any overlap or dependency.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: What done looks like
+      description: List observable acceptance criteria and what is outside this task's scope.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: How to verify it
+      description: Include commands, expected behavior, and any hardware or service requirements.
+    validations:
+      required: true
+  - type: input
+    id: experience
+    attributes:
+      label: Relevant experience
+      placeholder: "For example: basic Python and pytest; no GPU required"
+  - type: input
+    id: support
+    attributes:
+      label: Who can help?
+      description: Link the relevant maintainer area or name a willing mentor. Do not volunteer someone else's time.

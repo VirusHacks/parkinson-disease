@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: New contributor? Start here
+    url: https://github.com/VirusHacks/parkinson-disease/discussions/257
+    about: Find a suitable task, ask a setup question, and learn how issue claims and reviews work.
   - name: Ask a question or propose an idea
     url: https://github.com/VirusHacks/parkinson-disease/discussions
     about: Questions about using or extending the environment, and ideas, go in Discussions.

@@ -376,6 +376,10 @@ Full index: [`docs/README.md`](./docs/README.md).
 | [BLOG.md](./docs/BLOG.md) | Non-technical write-up |
 | [notebooks/colab_train_parkinson_assist.ipynb](./notebooks/colab_train_parkinson_assist.ipynb) | Runnable training notebook |
 
+New contributors: [choose your first task](./docs/CONTRIBUTOR_START.md) or ask in the
+[welcome Discussion](https://github.com/VirusHacks/parkinson-disease/discussions/257).
+Documentation and scripted-policy tests need no GPU or paid API.
+
 Contributing: [CONTRIBUTING.md](./CONTRIBUTING.md) · Roadmap: [ROADMAP.md](./ROADMAP.md) · Changes: [CHANGELOG.md](./CHANGELOG.md) ·
 Security: [SECURITY.md](./SECURITY.md) · Third-party material: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)
 
