@@ -9,9 +9,51 @@ from parkinsons_Motor.evaluation import eval_suite
 
 def test_provenance_records_commit_version_and_date() -> None:
     meta = eval_suite.provenance()
-    assert set(meta) == {"git_commit", "git_dirty", "package_version", "generated_on"}
+    assert set(meta) == {
+        "git_commit",
+        "git_dirty",
+        "package_version",
+        "python_version",
+        "numpy_version",
+        "scipy_version",
+        "generated_on",
+    }
     assert meta["git_commit"] is None or len(meta["git_commit"]) == 40
     assert len(meta["generated_on"]) == 10  # YYYY-MM-DD
+    for key in ("python_version", "numpy_version", "scipy_version"):
+        val = meta[key]
+        assert isinstance(val, str) and val
+        assert "/" not in val and "\\" not in val
+
+
+def test_provenance_falls_back_to_none_when_package_metadata_is_missing(monkeypatch) -> None:
+    def missing_version(name: str) -> str:
+        raise eval_suite.PackageNotFoundError(name)
+
+    monkeypatch.setattr(eval_suite, "version", missing_version)
+    meta = eval_suite.provenance()
+    assert meta["package_version"] is None
+    assert meta["numpy_version"] is None
+    assert meta["scipy_version"] is None
+    assert isinstance(meta["python_version"], str) and meta["python_version"]
+
+
+def test_eval_suite_main_exports_runtime_versions_to_json(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(eval_suite, "OUTPUT_DIR", tmp_path)
+    monkeypatch.setattr(eval_suite, "JSON_PATH", tmp_path / "benchmark_eval.json")
+    monkeypatch.setattr(eval_suite, "MD_PATH", tmp_path / "benchmark_eval.md")
+    monkeypatch.setattr(eval_suite, "evaluate_public", dict)
+    monkeypatch.setattr(eval_suite, "evaluate_extended", dict)
+    monkeypatch.setattr(eval_suite, "evaluate_heldout", dict)
+    monkeypatch.setattr(eval_suite, "TASKS", [])
+    monkeypatch.setattr(eval_suite, "EXTENDED_TASKS", [])
+
+    eval_suite.main()
+
+    report = json.loads((tmp_path / "benchmark_eval.json").read_text(encoding="utf-8"))
+    prov = report["provenance"]
+    for key in ("python_version", "numpy_version", "scipy_version"):
+        assert isinstance(prov[key], str) and prov[key]
 
 
 def test_markdown_report_states_its_provenance() -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import platform
 import statistics
 import subprocess
 from collections.abc import Callable, Iterable
@@ -174,15 +175,20 @@ def provenance() -> dict[str, object]:
             return None
         return result.stdout.strip()
 
-    try:
-        package_version: str | None = version("openenv-parkinsons_Motor")
-    except PackageNotFoundError:
-        package_version = None
+    def package_version_of(dist_name: str) -> str | None:
+        try:
+            return version(dist_name)
+        except PackageNotFoundError:
+            return None
+
     status = git("status", "--porcelain", "--untracked-files=no")
     return {
         "git_commit": git("rev-parse", "HEAD"),
         "git_dirty": bool(status) if status is not None else None,
-        "package_version": package_version,
+        "package_version": package_version_of("openenv-parkinsons_Motor"),
+        "python_version": platform.python_version() or None,
+        "numpy_version": package_version_of("numpy"),
+        "scipy_version": package_version_of("scipy"),
         "generated_on": date.today().isoformat(),
     }
 
