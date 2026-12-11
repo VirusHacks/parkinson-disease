@@ -17,7 +17,10 @@ SPEC.loader.exec_module(hooks)
     [
         ("<h1>Title</h1><p>First <strong>summary</strong>.</p><p>Later.</p>", "First summary."),
         ("<!-- note --><p><img src='badge.svg'></p><p>Real text.</p>", "Real text."),
-        ("<pre><code>example</code></pre><p>A <a href='x'>link</a> &amp; code.</p>", "A link & code."),
+        (
+            "<pre><code>example</code></pre><p>A <a href='x'>link</a> &amp; code.</p>",
+            "A link & code.",
+        ),
         ("<ul><li><p>List text.</p></li></ul><p>Summary.</p>", "Summary."),
         ("<p>Line one<br>line two\n  continues.</p>", "Line one line two continues."),
         ("<h1>Title</h1><p>  </p>", ""),

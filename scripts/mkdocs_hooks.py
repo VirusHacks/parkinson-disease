@@ -10,7 +10,24 @@ from textwrap import shorten
 
 REPO = "https://github.com/VirusHacks/parkinson-disease/blob/main/"
 _OUTSIDE = re.compile(r"\]\(\.\./([^)\s]+)\)")
-_VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
+_VOID = frozenset(
+    [
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    ]
+)
 _DESCRIPTION_LIMIT = 160
 
 
