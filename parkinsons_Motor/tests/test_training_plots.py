@@ -161,3 +161,25 @@ def test_save_training_plots_draws_only_the_dashboard_by_default(
 
     assert set(paths) == {"dashboard"}
     _assert_png(paths["dashboard"])
+
+
+def test_plots_close_the_figure_when_saving_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A failed save raised out of the helper before plt.close, so a long-running
+    # notebook or training process kept the figure (and its memory) alive.
+    def boom(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    import matplotlib.pyplot as plt
+    from matplotlib.figure import Figure
+
+    monkeypatch.setattr(Figure, "savefig", boom)
+    before = set(plt.get_fignums())
+    for draw in (
+        lambda p: plots.plot_training_loss(LOG_HISTORY, p),
+        lambda p: plots.plot_baseline_vs_trained(BASELINE_RESULTS, TRAINED_RESULTS, p),
+    ):
+        with pytest.raises(OSError):
+            draw(tmp_path / "unused.png")
+        assert set(plt.get_fignums()) == before, "the figure stayed open after a failed save"

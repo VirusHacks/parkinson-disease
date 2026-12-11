@@ -14,6 +14,9 @@ graders or reported results is called out explicitly.
   code, so CI jobs and bug reports can capture them. The default report is unchanged (#360).
 
 ### Fixed
+- The plotting helpers (`training/plots.py`) close their matplotlib figure in a `finally`, so a
+  save that raises (a full disk, a bad path) no longer leaves a figure alive in a notebook or a
+  long training process (#397).
 - The Gymnasium wrapper rejects an action that is not four finite real numbers, with an error that
   names the problem. Before, a scalar or one-element action was silently broadcast to all four
   controls, an infinite component was clipped to the bound, and `NaN` or a wrong length failed with
