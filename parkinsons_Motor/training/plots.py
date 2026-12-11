@@ -120,8 +120,12 @@ def plot_training_dashboard(
 
     fig.suptitle(title, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.97))
-    fig.savefig(png_path, dpi=130)
-    plt.close(fig)
+    try:
+        fig.savefig(png_path, dpi=130)
+    finally:
+        # Close even when the save fails: a long-running notebook or training
+        # process would otherwise keep the figure, and its memory, alive.
+        plt.close(fig)
     return png_path
 
 
@@ -195,8 +199,12 @@ def plot_training_loss(
 
     fig.suptitle(title, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.97))
-    fig.savefig(png_path, dpi=130)
-    plt.close(fig)
+    try:
+        fig.savefig(png_path, dpi=130)
+    finally:
+        # Close even when the save fails: a long-running notebook or training
+        # process would otherwise keep the figure, and its memory, alive.
+        plt.close(fig)
     return png_path
 
 
@@ -314,8 +322,12 @@ def plot_baseline_vs_trained(
 
     fig.suptitle(title, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
-    fig.savefig(png_path, dpi=130)
-    plt.close(fig)
+    try:
+        fig.savefig(png_path, dpi=130)
+    finally:
+        # Close even when the save fails: a long-running notebook or training
+        # process would otherwise keep the figure, and its memory, alive.
+        plt.close(fig)
     return png_path
 
 
@@ -433,8 +445,12 @@ def compare_trajectories(
     full_title = title or f"Before vs after training - task=`{task_id}` seed={seed}"
     fig.suptitle(full_title, fontweight="bold")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
-    fig.savefig(png_path, dpi=130)
-    plt.close(fig)
+    try:
+        fig.savefig(png_path, dpi=130)
+    finally:
+        # Close even when the save fails: a long-running notebook or training
+        # process would otherwise keep the figure, and its memory, alive.
+        plt.close(fig)
     return png_path
 
 
