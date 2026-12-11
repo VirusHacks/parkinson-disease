@@ -6,6 +6,12 @@ import pytest
 import yaml
 
 from parkinsons_Motor.core.models import ParkinsonsMotorAction
+from parkinsons_Motor.graders.scenario_graders import (
+    EXERCISE_BOUT_WEIGHTS,
+    MEDICATION_INTERACTION_WEIGHTS,
+    NOCTURNAL_TRANSITION_WEIGHTS,
+    SURGICAL_FOLLOWUP_WEIGHTS,
+)
 from parkinsons_Motor.server.parkinsons_Motor_environment import ParkinsonsMotorEnvironment
 from parkinsons_Motor.tasks.registry import TASK_REGISTRY
 
@@ -85,3 +91,18 @@ def test_reported_score_and_success_match_details(episode) -> None:
     task_id, obs, d = episode
     assert obs.grader_score == pytest.approx(d["overall_score"])
     assert obs.episode_success == (obs.grader_score >= TASK_REGISTRY[task_id].success_threshold)
+
+
+SCENARIO_WEIGHT_MAPS = {
+    "exercise_bout": EXERCISE_BOUT_WEIGHTS,
+    "medication_interaction": MEDICATION_INTERACTION_WEIGHTS,
+    "nocturnal_transition": NOCTURNAL_TRANSITION_WEIGHTS,
+    "surgical_followup": SURGICAL_FOLLOWUP_WEIGHTS,
+}
+
+
+@pytest.mark.parametrize("weights", SCENARIO_WEIGHT_MAPS.values(), ids=SCENARIO_WEIGHT_MAPS.keys())
+def test_scenario_grader_weight_maps_are_positive_and_sum_to_one(weights) -> None:
+    assert all(weight > 0 for weight in weights.values())
+    assert sum(weights.values()) == pytest.approx(1.0)
+    assert set(weights) <= set(COMPONENTS)
