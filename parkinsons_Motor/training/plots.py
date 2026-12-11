@@ -43,6 +43,17 @@ _TASK_THRESHOLDS: dict[str, float] = {
 # 1. Training-time dashboards (read from the per-episode CSV log)
 # ─────────────────────────────────────────────────────────────────────────────
 
+_DASHBOARD_REQUIRED_COLUMNS: tuple[str, ...] = (
+    "step",
+    "task_id",
+    "reward_total",
+    "reward_grader",
+    "reward_dense",
+    "reward_format",
+    "reward_invalid_penalty",
+    "grader_score",
+)
+
 
 def plot_training_dashboard(
     csv_path: str | Path,
@@ -65,6 +76,12 @@ def plot_training_dashboard(
     png_path.parent.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(csv_path)
+    missing = [col for col in _DASHBOARD_REQUIRED_COLUMNS if col not in df.columns]
+    if missing:
+        raise ValueError(
+            f"Expected a training episode-log CSV at {csv_path}; "
+            f"missing required column(s): {', '.join(missing)}"
+        )
     if train_tasks is None:
         train_tasks = list(dict.fromkeys(df["task_id"].astype(str).tolist()))
 

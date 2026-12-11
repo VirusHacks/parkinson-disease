@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 matplotlib = pytest.importorskip("matplotlib")
-pytest.importorskip("pandas")
+pd = pytest.importorskip("pandas")
 matplotlib.use("Agg")
 
 from parkinsons_Motor.train import Trajectory, make_episode_logger  # noqa: E402
@@ -86,6 +86,51 @@ def test_plot_training_dashboard_with_explicit_tasks(episode_csv: Path, tmp_path
     out = plots.plot_training_dashboard(
         episode_csv, tmp_path / "dashboard.png", train_tasks=["easy", "hard"]
     )
+    _assert_png(out)
+
+
+def test_plot_training_dashboard_rejects_one_missing_column(
+    episode_csv: Path, tmp_path: Path
+) -> None:
+    import matplotlib.pyplot as plt
+
+    bad_csv = tmp_path / "missing_one.csv"
+    pd.read_csv(episode_csv).drop(columns=["grader_score"]).to_csv(bad_csv, index=False)
+
+    before = set(plt.get_fignums())
+    with pytest.raises(ValueError) as exc_info:
+        plots.plot_training_dashboard(bad_csv, tmp_path / "dashboard.png")
+
+    msg = str(exc_info.value)
+    assert "training episode-log" in msg
+    assert "grader_score" in msg
+    assert set(plt.get_fignums()) == before
+
+
+def test_plot_training_dashboard_rejects_multiple_missing_columns_in_order(
+    episode_csv: Path, tmp_path: Path
+) -> None:
+    bad_csv = tmp_path / "missing_many.csv"
+    pd.read_csv(episode_csv).drop(columns=["reward_dense", "task_id", "step"]).to_csv(
+        bad_csv, index=False
+    )
+
+    with pytest.raises(ValueError) as exc_info:
+        plots.plot_training_dashboard(bad_csv, tmp_path / "dashboard.png")
+
+    msg = str(exc_info.value)
+    assert "training episode-log" in msg
+    assert "step, task_id, reward_dense" in msg
+
+
+def test_plot_training_dashboard_accepts_extra_columns(episode_csv: Path, tmp_path: Path) -> None:
+    extra_csv = tmp_path / "extra_cols.csv"
+    df = pd.read_csv(episode_csv)
+    df["extra_note"] = "ok"
+    df["custom_metric"] = 42.0
+    df.to_csv(extra_csv, index=False)
+
+    out = plots.plot_training_dashboard(extra_csv, tmp_path / "dashboard.png")
     _assert_png(out)
 
 
