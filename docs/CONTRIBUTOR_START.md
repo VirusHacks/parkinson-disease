@@ -35,14 +35,37 @@ newcomer questions just because they have gone quiet.
 
 ## Set up only what you need
 
-You can open the repository directly in **GitHub Codespaces** (the
-[dev container](../.devcontainer/devcontainer.json) preinstalls Git LFS, `uv`, Python 3.12 and
-runs the smoke tests), or follow [CONTRIBUTING](../CONTRIBUTING.md#development-setup) for local
-setup. For a first look at the simulator, use the [10-minute tutorial](./TUTORIAL.md) or the
+### Start in the browser with Codespaces
+
+You can make a first contribution without installing Python or Git LFS on your own machine.
+Codespaces availability and quotas depend on your GitHub account, so this route is not guaranteed
+to be available to everyone; the local setup below remains an alternative.
+
+1. On the repository's GitHub page, open the **Code** menu.
+2. Choose the **Codespaces** tab, then **Create codespace on `main`**. The
+   [dev container](../.devcontainer/devcontainer.json) installs Git LFS, `uv` and Python 3.12.
+3. Wait for post-create setup to finish. The terminal shows tooling being installed, LFS data
+   pulled, dependencies synced and the smoke tests running. Avoid editing files until that
+   command completes, because the workspace is still being prepared.
+
+Post-create setup ends with the smoke test, `uv run pytest tests/test_smoke.py -q`. Confirm setup
+completed by checking that its output reports the tests passing. To check the environment
+yourself, open a terminal in the Codespace and run this one focused command from
+`parkinsons_Motor/`:
+
+```bash
+uv run pytest tests/test_smoke.py -q
+```
+
+For a first look at the simulator, use the [10-minute tutorial](./TUTORIAL.md) or the
 [5-minute CPU Gymnasium notebook](../notebooks/quickstart_gym_controller.ipynb). Looking for a
 larger capstone or research sprint? See [PROJECT_IDEAS.md](./PROJECT_IDEAS.md).
 
-The following commands run from `parkinsons_Motor/`:
+### Use your own machine instead
+
+If Codespaces is unavailable for your account, follow
+[CONTRIBUTING](../CONTRIBUTING.md#development-setup) for local setup. The commands below work in
+either environment and run from `parkinsons_Motor/`:
 
 ```bash
 uv sync --locked --extra dev
@@ -68,10 +91,14 @@ From the repository root, `make docs` previews the site. If Make is unavailable,
 uvx --with mkdocs-material==9.7.6 mkdocs serve
 ```
 
-If setup fails, share the command, working directory, Python/OS versions and a short error
-excerpt in the issue or [Q&A](https://github.com/VirusHacks/parkinson-disease/discussions/categories/q-a).
-Remove credentials and private paths before sharing logs. You do not have to solve setup
-problems alone or install a GPU stack for a small documentation or test change.
+If setup fails, note the step where it stopped and whether you were in a Codespace or using local
+setup. In a Codespace you can rebuild the container from the **Codespaces** tab, or switch to the
+local setup instructions above if a Codespace cannot be created for your account. Share the
+command, working directory, Python/OS versions and a short error excerpt in the issue or
+[Q&A](https://github.com/VirusHacks/parkinson-disease/discussions/categories/q-a); for a
+post-create failure, copy the relevant lines from the terminal instead of the whole log. Remove
+account details, tokens, credentials and private paths before sharing logs. You do not have to
+solve setup problems alone or install a GPU stack for a small documentation or test change.
 
 ## Open a reviewable pull request
 
