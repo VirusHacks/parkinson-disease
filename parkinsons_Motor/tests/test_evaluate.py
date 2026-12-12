@@ -140,3 +140,36 @@ def test_help_lists_only_canonical_task_ids(capsys):
     out = capsys.readouterr().out
     assert "fragile_patient" in out and "public" in out
     assert "beta_suppression" not in out and "full_episode" not in out
+
+
+def test_version_prints_the_package_version_without_evaluating(tmp_path, capsys, monkeypatch):
+    import parkinsons_Motor
+    from parkinsons_Motor.evaluation import evaluate as evaluate_module
+
+    def no_evaluation(*args, **kwargs):
+        raise AssertionError("--version must not start an evaluation")
+
+    monkeypatch.setattr(evaluate_module, "evaluate", no_evaluation)
+    out, trajectories = tmp_path / "report", tmp_path / "steps.jsonl"
+    with pytest.raises(SystemExit) as exc:
+        main(["--version", "--out", str(out), "--trajectories", str(trajectories)])
+    assert exc.value.code == 0
+    printed = capsys.readouterr().out.split()
+    assert printed[-1] == parkinsons_Motor.__version__
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_version_is_the_same_for_the_module_invocation():
+    import subprocess
+    import sys
+
+    import parkinsons_Motor
+
+    done = subprocess.run(
+        [sys.executable, "-m", "parkinsons_Motor.evaluation.evaluate", "--version"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0
+    assert done.stdout.split()[-1] == parkinsons_Motor.__version__

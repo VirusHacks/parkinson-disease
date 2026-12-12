@@ -92,6 +92,7 @@ through each, including how to put a policy on the leaderboard.
 ## The test suite
 
 `cd parkinsons_Motor && uv run pytest` (or `make test`) runs the offline test suite.
+If a check fails in CI, see the [CI Check Troubleshooting Guide](./docs/CI_TROUBLESHOOTING.md).
 If one fails, this table says what it protects:
 
 | Test file | Protects |
