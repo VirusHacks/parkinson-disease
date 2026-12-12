@@ -17,6 +17,11 @@ graders or reported results is called out explicitly.
   reports (#390).
 
 ### Fixed
+- `PIDPolicy` checks its structural bounds in the constructor: a non-finite or negative
+  `max_step`, `integral_limit`, `min_amp` or `max_amp`, or `min_amp > max_amp`, now raises a
+  `ValueError` naming the parameter instead of silently reversing the slew-rate or amplitude
+  clamp. Zero `max_step`/`integral_limit` and equal amplitude bounds stay allowed; defaults and
+  baseline results are unchanged (#432).
 - `make_policy()` reports "Unknown policy" only for a name that is not registered. A `KeyError`
   raised inside a registered policy factory now reaches the caller unchanged instead of being
   turned into "Unknown policy" for a name that exists (#430).
