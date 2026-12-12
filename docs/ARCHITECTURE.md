@@ -94,6 +94,52 @@ A completely separate frontend to showcase the AI's impact visually.
 - Applies proportional jitter to a 3D musculoskeletal arm.
 - *Crucial detail:* The RL agent is not slowed down by rendering 3D physics during training.
 
+#### Running and Inspecting the 3D Viewer
+
+You can start the OpenEnv server and open the `/viewer` frontend either from a source checkout or via the prebuilt Docker image:
+
+- **From a source checkout** (from the repository root):
+
+  ```bash
+  uv run --project parkinsons_Motor server
+  # Open http://localhost:8000/viewer (http://localhost:8000/ and /web redirect to /viewer)
+  ```
+
+- **Via Docker** (prebuilt image on GHCR):
+
+  ```bash
+  docker run -p 8000:8000 ghcr.io/virushacks/parkinson-disease:latest
+  # Open http://localhost:8000/viewer
+  ```
+
+#### Why the PyPI Wheel Omits `static/`
+
+The PyPI package (`openenv-parkinsons-motor`) intentionally excludes `static/**/*` (~67 MB) via `[tool.setuptools.exclude-package-data]` in [`parkinsons_Motor/pyproject.toml`](../parkinsons_Motor/pyproject.toml) so that Python-only installs stay lightweight while keeping the Fleming calibration data and OpenEnv API server intact. Source checkouts and the Docker image include `static/`.
+
+In [`parkinsons_Motor/server/app.py`](../parkinsons_Motor/server/app.py), `/static` is mounted only when `parkinsons_Motor/static/` exists, and `GET /viewer` checks for `static/myosuite_demo/dist/mujoco_wasm.js`:
+
+- When the bundle is present, `/viewer` serves `static/myosuite_demo/index.html` with `<base href="/static/myosuite_demo/">`.
+- When the bundle is missing (for example, in a PyPI-only install or a source checkout where the frontend has not been built yet), `/viewer` returns HTTP `503` with build instructions instead of crashing the API server.
+
+#### Viewer Demo API Endpoints
+
+The live viewer demo is driven by three endpoints in [`parkinsons_Motor/server/app.py`](../parkinsons_Motor/server/app.py) (without requiring an LLM API key, the runner falls back to the local heuristic controller):
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/viewer/api/demo/start` | `POST` | Starts a demo session. Accepts JSON `{ "task_id": "easy", "agent_type": "auto", "step_delay_ms": 450, "max_steps": null }` (`step_delay_ms` in `0`–`2500`, `max_steps` in `1`–`100`) and returns `{"session_id": "..."}`. |
+| `/viewer/api/demo/stream/{session_id}` | `GET` | Streams Server-Sent Events (`text/event-stream`) with `reset`, `step`, and `done` events (or `error` if the session is unknown). Cleans up the session when finished. |
+| `/viewer/api/demo/stop/{session_id}` | `POST` | Stops an active demo session and returns `{"stopped": true}` or `{"stopped": false}`. |
+
+To inspect the stream directly from a terminal while the server is running:
+
+```bash
+SESSION_ID=$(curl -s -X POST http://localhost:8000/viewer/api/demo/start \
+  -H 'Content-Type: application/json' \
+  -d '{"task_id":"easy","step_delay_ms":0,"max_steps":3}' | python -c "import sys,json; print(json.load(sys.stdin)['session_id'])")
+curl -N "http://localhost:8000/viewer/api/demo/stream/${SESSION_ID}"
+```
+
 ---
 
 ## 4. Key Design Decisions

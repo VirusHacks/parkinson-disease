@@ -9,7 +9,7 @@ Start with the [project README](../README.md) for an overview, installation and 
 | Document | What it covers |
 |---|---|
 | [PROBLEM.md](./PROBLEM.md) | The clinical problem: why adaptive, closed-loop DBS needs a learned controller |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | How the code is organised: calibration, dynamics, events, tasks, graders, server |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | How the code is organised: calibration, dynamics, events, tasks, graders, server, and [3D viewer guide](./ARCHITECTURE.md#running-and-inspecting-the-3d-viewer) |
 | [CALIBRATION.md](./CALIBRATION.md) | How the Fleming et al. (2023) simulation outputs become the environment's ground truth |
 | [STATE_ACTION_SPACE.md](./STATE_ACTION_SPACE.md) | Every observation field and action parameter, with units and ranges |
 | [TASKS.md](./TASKS.md) | The ten tasks: patient profiles, events, episode lengths, success thresholds |
