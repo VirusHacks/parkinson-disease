@@ -82,6 +82,9 @@ problems alone or install a GPU stack for a small documentation or test change.
   and verify submitted code, and disclose substantial assistance.
 - Changes to dynamics, graders or benchmark results need the additional validation described
   in [CONTRIBUTING](../CONTRIBUTING.md#changes-that-affect-results).
+- If a check fails on your pull request, use the
+  [CI Check Troubleshooting Guide](./CI_TROUBLESHOOTING.md) to locate the first error, run the
+  matching local command, and gather details before asking for help.
 
 Maintainers should distinguish required changes from optional suggestions and explain why a
 correction matters. A requested change is part of review, not a rejection of the contributor.
