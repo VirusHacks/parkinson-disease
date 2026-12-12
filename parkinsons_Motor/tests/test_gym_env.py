@@ -1,6 +1,7 @@
 """The Gymnasium wrapper matches the environment it wraps and hides privileged state."""
 
 import warnings
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -105,6 +106,81 @@ def test_observation_ignores_the_hidden_ground_truth():
     assert (
         "metadata" not in gym_env.OBS_FIELDS and "event_schedule_summary" not in gym_env.OBS_FIELDS
     )
+
+
+def test_synthetic_observation_order_scaling_and_progress():
+    # The expected vector is written out by hand (it is not derived from gym_env.OBS_FIELDS).
+    # The observation vector order is an intentional interface contract: changing it is an
+    # interface change, so this test must be reviewed/updated when the order changes.
+    obs = SimpleNamespace(
+        beta_arv=0.1,
+        tremor_arv=0.2,
+        semg_arv=0.3,
+        force_amplitude=50000.0,
+        force_preserved=0.4,
+        disease_severity=0.55,
+        beta_suppression=0.6,
+        beta_trend=0.65,
+        tremor_trend=0.7,
+        side_effect_rate=0.75,
+        target_output=0.8,
+        effective_motor_output=0.85,
+        task_error=0.9,
+        tracking_accuracy=0.95,
+        dbs_amplitude_ma=1.0,
+        dbs_pulse_width_ms=1.1,
+        dbs_entrainment=1.2,
+        recent_dbs_avg_ma=1.3,
+        recent_dbs_avg_pw_ms=1.4,
+        side_effect_load=1.5,
+        action_smoothness_cost=1.6,
+        dbs_constraint_violation=1.7,
+        gamma_arv=1.8,
+        medication_phase=1.9,
+        battery_drain_rate=2.0,
+        stim_washout=2.1,
+    )
+    # The expected scaled field values, in the documented observation order (26 fields, then
+    # progress). force_amplitude is divided by 1e5, so 50000 becomes 0.5.
+    expected_fields = [
+        0.1,
+        0.2,
+        0.3,
+        0.5,
+        0.4,
+        0.55,
+        0.6,
+        0.65,
+        0.7,
+        0.75,
+        0.8,
+        0.85,
+        0.9,
+        0.95,
+        1.0,
+        1.1,
+        1.2,
+        1.3,
+        1.4,
+        1.5,
+        1.6,
+        1.7,
+        1.8,
+        1.9,
+        2.0,
+        2.1,
+    ]
+    for step, n_steps, progress in ((0, 4, 0.0), (2, 4, 0.5), (4, 4, 1.0)):
+        vector = gym_env.encode_observation(obs, step, n_steps)
+        assert vector.shape == (27,)
+        assert vector.dtype == np.float32
+        expected = np.array([*expected_fields, progress], dtype=np.float32)
+        assert np.allclose(vector, expected)
+        # force_amplitude (the fourth field) is 50000 / 1e5 = 0.5; the other fields keep their
+        # values, and progress is step / n_steps (0.0, 0.5, and 1.0 at start, midpoint, end).
+        assert vector[3] == pytest.approx(0.5)
+        assert vector[4] == pytest.approx(obs.force_preserved)
+        assert vector[-1] == pytest.approx(progress)
 
 
 def test_rescaled_actions_map_onto_the_bounds():
