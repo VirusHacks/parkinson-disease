@@ -147,6 +147,7 @@ def _challenge_status(entries: list[dict[str, Any]]) -> list[str]:
 
 
 def to_markdown(entries: list[dict[str, Any]]) -> str:
+    """Rank by descending hard-task mean, breaking ties by ascending policy name."""
     thresholds = ", ".join(f"{t} {TASK_REGISTRY[t].success_threshold:.2f}" for t in TASKS)
     lines = [
         "# Leaderboard",
@@ -163,7 +164,9 @@ def to_markdown(entries: list[dict[str, Any]]) -> str:
         "| Policy | Kind | " + " | ".join(TASKS) + " | Source |",
         "|---|---|" + "---|" * len(TASKS) + "---|",
     ]
-    ranked = sorted(entries, key=lambda e: -e["tasks"].get("hard", {"mean": -1.0})["mean"])
+    ranked = sorted(
+        entries, key=lambda e: (-e["tasks"].get("hard", {"mean": -1.0})["mean"], e["name"])
+    )
     for e in ranked:
         cells = " | ".join(_cell(e["tasks"].get(t)) for t in TASKS)
         lines.append(
