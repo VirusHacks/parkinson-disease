@@ -48,6 +48,9 @@ def list_policies() -> list[str]:
 def make_policy(name: str) -> Policy:
     """A fresh policy instance (stateful policies must not be shared between runs)."""
     try:
-        return POLICY_FACTORIES[name]()
+        factory = POLICY_FACTORIES[name]
     except KeyError:
         raise ValueError(f"Unknown policy {name!r}. Available: {list_policies()}") from None
+    # Called outside the try: a KeyError raised by the factory itself is a bug in that
+    # policy, not an unknown name, and must reach the caller unchanged.
+    return factory()

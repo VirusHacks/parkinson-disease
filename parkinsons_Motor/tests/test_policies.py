@@ -38,6 +38,28 @@ def test_unknown_policy_is_rejected():
         make_policy("nope")
 
 
+def test_registry_keeps_a_keyerror_raised_inside_a_factory(monkeypatch):
+    from parkinsons_Motor.policies import registry
+
+    def broken_factory():
+        raise KeyError("missing_setting")
+
+    monkeypatch.setitem(registry.POLICY_FACTORIES, "broken", broken_factory)
+    with pytest.raises(KeyError, match="missing_setting"):
+        make_policy("broken")
+
+
+def test_registry_unknown_name_still_lists_the_available_policies():
+    with pytest.raises(ValueError, match=r"Unknown policy 'nope'\. Available: .*'heuristic'"):
+        make_policy("nope")
+
+
+def test_registry_factory_still_builds_a_working_policy():
+    policy = make_policy("pid")
+    assert isinstance(policy, Policy)
+    assert policy.name == "pid"
+
+
 def test_stateful_policies_are_fresh_per_call():
     assert make_policy("heuristic") is not make_policy("heuristic")
     assert make_policy("pid") is not make_policy("pid")

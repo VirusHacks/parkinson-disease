@@ -17,6 +17,9 @@ graders or reported results is called out explicitly.
   reports (#390).
 
 ### Fixed
+- `make_policy()` reports "Unknown policy" only for a name that is not registered. A `KeyError`
+  raised inside a registered policy factory now reaches the caller unchanged instead of being
+  turned into "Unknown policy" for a name that exists (#430).
 - The plotting helpers (`training/plots.py`) close their matplotlib figure in a `finally`, so a
   save that raises (a full disk, a bad path) no longer leaves a figure alive in a notebook or a
   long training process (#397).
