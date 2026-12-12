@@ -6,6 +6,7 @@ UV := uv
 PKG := parkinsons_Motor
 RUFF_VERSION := 0.17.6
 PYRIGHT_VERSION := 1.1.414
+DOCS_ADDR ?= 127.0.0.1:8000
 
 help:  ## List available targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-10s %s\n", $$1, $$2}'
@@ -48,5 +49,5 @@ golden:  ## Regenerate golden scores (only for intentional changes to results)
 hooks:  ## Install the pre-commit hooks
 	$(UV)x pre-commit install
 
-docs:  ## Preview the documentation site on http://localhost:8000
-	NO_MKDOCS_2_WARNING=1 uvx --with mkdocs-material==9.7.6 mkdocs serve
+docs:  ## Preview the documentation site on http://localhost:8000 (use DOCS_ADDR=host:port to override)
+	NO_MKDOCS_2_WARNING=1 uvx --with mkdocs-material==9.7.6 mkdocs serve --dev-addr $(DOCS_ADDR)
