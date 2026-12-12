@@ -111,7 +111,7 @@ def search():
         f"- pulse width: `{candidates[0]['pw']:.2f}` ms",
         f"- motor gain: `{candidates[0]['gain']:.2f}`",
         f"- public mean score: `{candidates[0]['public_summary']['mean']:.3f}`",
-        f"- public successes: `{candidates[0]['public_successes']}/4`",
+        f"- public successes: `{candidates[0]['public_successes']}/{len(PUBLIC_SEEDS)}`",
         f"- held-out score: `{candidates[0]['heldout_score']:.3f}`",
         "",
         "## Top Candidates",
@@ -127,7 +127,7 @@ def search():
             f"{candidate['pw']:.2f} | "
             f"{candidate['gain']:.2f} | "
             f"{candidate['public_summary']['mean']:.3f} | "
-            f"{candidate['public_successes']}/4 | "
+            f"{candidate['public_successes']}/{len(PUBLIC_SEEDS)} | "
             f"{candidate['heldout_score']:.3f} | "
             f"{candidate['objective']:.3f} |"
         )
