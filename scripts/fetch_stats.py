@@ -4,6 +4,9 @@
 Zero external dependencies (Python standard library only). Read-only: prints no
 tokens or secrets and makes no repository changes.
 
+Each optional GitHub traffic lookup via `gh` has a 12-second timeout.
+If a lookup times out or cannot start, only that measurement is left unavailable.
+
 Usage:
     python3 scripts/fetch_stats.py             # Pretty terminal report
     python3 scripts/fetch_stats.py --markdown  # GitHub-flavored Markdown summary
@@ -144,12 +147,16 @@ def fetch_github() -> dict[str, Any]:
             ("traffic/views", "views_14d", "unique_visitors_14d"),
             ("traffic/clones", "clones_14d", "unique_cloners_14d"),
         ):
-            proc = subprocess.run(
-                ["gh", "api", f"repos/{GH_REPO}/{endpoint}"],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            try:
+                proc = subprocess.run(
+                    ["gh", "api", f"repos/{GH_REPO}/{endpoint}"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=12.0,
+                )
+            except (subprocess.TimeoutExpired, OSError):
+                continue
             if proc.returncode == 0:
                 try:
                     t = json.loads(proc.stdout)

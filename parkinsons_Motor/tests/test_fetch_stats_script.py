@@ -1,9 +1,13 @@
-"""Offline unit tests for scripts/fetch_stats.py formatting."""
+"""Offline unit tests for scripts/fetch_stats.py."""
 
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "fetch_stats.py"
 SPEC = importlib.util.spec_from_file_location("fetch_stats", SCRIPT)
@@ -46,6 +50,37 @@ SAMPLE_STATS = {
         "status": "ok",
     },
 }
+
+
+@pytest.mark.parametrize(
+    "views_error",
+    [
+        subprocess.TimeoutExpired("gh", 12, stderr=b"private auth output"),
+        FileNotFoundError("gh"),
+    ],
+    ids=["timeout", "missing-gh"],
+)
+def test_failed_views_lookup_preserves_public_stats_and_clones(
+    monkeypatch, capsys, views_error
+) -> None:
+    repo = {"stargazers_count": 10, "forks_count": 13, "open_issues_count": 81}
+    monkeypatch.setattr(fetch_stats, "_http_json", lambda url, headers: (200, repo))
+    monkeypatch.setattr(fetch_stats.shutil, "which", lambda name: "gh")
+    clones = subprocess.CompletedProcess(["gh"], 0, stdout='{"count": 40, "uniques": 15}')
+    run = Mock(side_effect=[views_error, clones])
+    monkeypatch.setattr(subprocess, "run", run)
+
+    result = fetch_stats.fetch_github()
+
+    assert result == {**SAMPLE_STATS["github"], "views_14d": None, "unique_visitors_14d": None}
+    assert capsys.readouterr() == ("", "")
+    assert [call.args[0][-1] for call in run.call_args_list] == [
+        f"repos/{fetch_stats.GH_REPO}/traffic/views",
+        f"repos/{fetch_stats.GH_REPO}/traffic/clones",
+    ]
+    for call in run.call_args_list:
+        assert 0 < call.kwargs["timeout"] < float("inf")
+        assert call.kwargs["capture_output"]
 
 
 def test_render_markdown_includes_all_sections() -> None:
