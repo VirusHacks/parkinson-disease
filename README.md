@@ -51,7 +51,7 @@ short_description: RL environment for adaptive closed-loop Deep Brain Stimulatio
 | 🚀 5-min CPU starter (Gymnasium) | [notebooks/quickstart_gym_controller.ipynb](./notebooks/quickstart_gym_controller.ipynb) |
 | 🧩 Project & capstone ideas | [PROJECT_IDEAS.md](./docs/PROJECT_IDEAS.md) |
 
-> **🏆 Open Leaderboard Challenge — Beat `hard` (≥ 0.42):** No deployable controller on the [leaderboard](./docs/LEADERBOARD.md) passes `hard` yet (current highest mean: `0.346`, `0%` pass rate). Train an RL agent (PPO/SAC), build a classical controller (PID/MPC), or fine-tune an LLM — then open a PR via [EXTENDING.md](./docs/EXTENDING.md#add-a-policy-and-put-it-on-the-leaderboard) or share your experiment in [Show and tell](https://github.com/VirusHacks/parkinson-disease/discussions/258).
+> **🏆 Open Leaderboard Challenge — Beat `hard` (≥ 0.42):** No deployable controller on the [leaderboard](./docs/LEADERBOARD.md) has any recorded `hard` episode success (recorded `hard` pass rate 0.0 over 86 episodes; the highest recorded `hard` mean is `0.346`, threshold `0.42`). Train an RL agent (PPO/SAC), build a classical controller (PID/MPC), or fine-tune an LLM — then open a PR via [EXTENDING.md](./docs/EXTENDING.md#add-a-policy-and-put-it-on-the-leaderboard) or share your experiment in [Show and tell](https://github.com/VirusHacks/parkinson-disease/discussions/258).
 
 ## Intended use and medical disclaimer
 

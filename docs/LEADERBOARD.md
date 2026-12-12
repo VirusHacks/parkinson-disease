@@ -39,8 +39,9 @@ Projected scores and placeholder records are not included; see
 
 ## Open challenge: beat `hard`
 
-No deployable controller on the board passes `hard` yet (threshold `0.42`, current highest
-mean `0.346`). Trained RL agents (PPO, SAC, recurrent policies), classical controllers
+No deployable controller has any recorded `hard` episode success
+(recorded `hard` pass rate 0.0 over 86 episodes; the highest recorded `hard` mean is `0.346`, threshold `0.42`).
+Trained RL agents (PPO, SAC, recurrent policies), classical controllers
 (PID, MPC), scripted policies and fine-tuned LLMs are all welcome. See
 [EXTENDING.md](./EXTENDING.md#add-a-policy-and-put-it-on-the-leaderboard),
 [RL.md](./RL.md) and the [CPU quickstart notebook](../notebooks/quickstart_gym_controller.ipynb),
