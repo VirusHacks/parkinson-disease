@@ -70,7 +70,9 @@ Tests marked `network` talk to the live Hugging Face Space. They're skipped unle
 
 ## Making a change
 
-Docs live in `docs/` and are published as a site; preview it with `make docs`.
+Docs live in `docs/` and are published as a site; preview it with `make docs`. The docs preview
+binds to loopback on port 8000 by default. To run it alongside the environment server, use
+`make docs DOCS_ADDR=127.0.0.1:8001`.
 Adding a policy, a patient profile or a task? [docs/EXTENDING.md](docs/EXTENDING.md) walks
 through each, including how to put a policy on the leaderboard.
 
