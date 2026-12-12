@@ -106,6 +106,23 @@ def _entry(name, kind, hard_n, hard_mean, hard_successes):
     return {"name": name, "kind": kind, "source": "synthetic", "tasks": tasks}
 
 
+def test_markdown_breaks_hard_score_ties_by_policy_name():
+    alpha = _entry("alpha", "scripted", 2, 0.5, 0)
+    beta = _entry("beta", "oracle (reads hidden state)", 2, 0.5, 0)
+    winner = _entry("zeta", "scripted", 2, 0.8, 1)
+    missing = [_entry(name, "scripted", 0, 0.0, 0) for name in ("a", "b")]
+    for entry in missing:
+        del entry["tasks"]["hard"]
+
+    entries = [missing[1], beta, winner, missing[0], alpha]
+    md = leaderboard.to_markdown(entries)
+    assert md == leaderboard.to_markdown(entries[::-1])
+    rows = [line for line in md.splitlines() if line.startswith("| ")][1:]
+    assert [row.split("|")[1].strip() for row in rows] == ["zeta", "alpha", "beta", "a", "b"]
+    assert "| beta | oracle (reads hidden state) |" in rows[2]
+    assert all(" | - | " in row for row in rows[-2:])
+
+
 def _challenge_section(md):
     tail = md.split("## Open challenge: beat `hard`", 1)[1]
     return tail.split("Trained RL agents", 1)[0]
