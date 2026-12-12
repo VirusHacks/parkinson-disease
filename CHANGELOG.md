@@ -12,6 +12,9 @@ graders or reported results is called out explicitly.
 - `python scripts/check_setup.py --json` writes the setup checks as one JSON document on
   stdout (fields `python`, `required`, `optional`, `calibration`, `ok`) with the same exit
   code, so CI jobs and bug reports can capture them. The default report is unchanged (#360).
+- `motorassist-eval --version` (and `python -m parkinsons_Motor.evaluation.evaluate --version`)
+  prints the installed package version and exits without running an evaluation, for bug
+  reports (#390).
 
 ### Fixed
 - The plotting helpers (`training/plots.py`) close their matplotlib figure in a `finally`, so a
