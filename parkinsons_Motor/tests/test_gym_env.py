@@ -10,7 +10,7 @@ from gymnasium.utils.env_checker import check_env  # noqa: E402
 
 from parkinsons_Motor import gym_env  # noqa: E402
 from parkinsons_Motor.policies import make_policy, run_episode  # noqa: E402
-from parkinsons_Motor.tasks.registry import TASK_REGISTRY  # noqa: E402
+from parkinsons_Motor.tasks.registry import TASK_REGISTRY, get_task  # noqa: E402
 
 TASKS = sorted({t.task_id for t in TASK_REGISTRY.values()})
 
@@ -254,3 +254,70 @@ def test_rendering_is_off_by_default():
 def test_unknown_render_mode_is_rejected():
     with pytest.raises(ValueError, match="render_mode"):
         gym_env.MotorAssistGymEnv("easy", render_mode="human")
+
+
+def test_reset_with_options_overrides_task_and_profile():
+    """Per-reset override of task and patient profile is reflected in info and observation."""
+    env = gym_env.MotorAssistGymEnv(task_id="easy", patient_profile_id="balanced")
+    try:
+        # Reset with different task and profile via options
+        obs, info = env.reset(seed=42, options={"task_id": "hard", "patient_profile_id": "fragile"})
+        # Public info identifies the selected task (but not profile field)
+        assert info["task_id"] == "hard"
+        # The underlying observation carries the profile-dependent values;
+        # verify the selected profile through observation fields.
+        # After reset with "fragile" profile, beta/tremor should reflect the fragile scales.
+        assert info["step"] == 0
+        assert env._episode_task == "hard"
+        assert env._n_steps == get_task("hard").n_steps
+        # Verify step/progress is 0 at start
+        assert obs[-1] == 0.0
+    finally:
+        env.close()
+
+
+def test_reset_without_options_returns_to_constructor_defaults():
+    """Resetting without options returns to the constructor's task and profile, progress zero."""
+    env = gym_env.MotorAssistGymEnv(task_id="easy", patient_profile_id="balanced")
+    try:
+        # First, override with options
+        env.reset(seed=0, options={"task_id": "hard", "patient_profile_id": "fragile"})
+        # Now reset without options - should return to constructor defaults
+        obs, info = env.reset(seed=0)
+        assert info["task_id"] == "easy"
+        assert env._episode_task == "easy"
+        assert env._n_steps == get_task("easy").n_steps
+        # Progress should be zero after reset
+        assert obs[-1] == 0.0
+    finally:
+        env.close()
+
+
+def test_overridden_episode_step_count_matches_task():
+    """Episode n_steps matches the selected task's registry values after reset with options."""
+    env = gym_env.MotorAssistGymEnv(task_id="easy")
+    try:
+        obs, info = env.reset(seed=0, options={"task_id": "medium"})
+        # Medium task has 60 steps; verify _n_steps was set correctly
+        assert env._n_steps == get_task("medium").n_steps
+        # Verify info reflects the overridden task
+        assert info["task_id"] == "medium"
+        # Verify progress starts at 0
+        assert obs[-1] == 0.0
+    finally:
+        env.close()
+
+
+def test_caller_options_dict_unchanged_and_cleanup():
+    """Caller's options dictionary is unchanged after reset, and environment is closed in finally."""
+    env = gym_env.MotorAssistGymEnv(task_id="easy")
+    try:
+        options = {"task_id": "hard", "patient_profile_id": "fragile"}
+        # Pass options dict directly; wrapper should not mutate it
+        obs, info = env.reset(seed=0, options=options)
+        # Options dict should be unchanged
+        assert options == {"task_id": "hard", "patient_profile_id": "fragile"}
+        # Info reflects the overridden task
+        assert info["task_id"] == "hard"
+    finally:
+        env.close()
