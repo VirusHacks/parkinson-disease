@@ -1,6 +1,5 @@
 """Shared pytest configuration for MotorAssistEnv."""
 
-import os
 import socket
 import subprocess
 import sys
@@ -44,9 +43,8 @@ def _patch_calibrator():
     # Keep a reference to the original _raise_if_lfs_pointer
     original_raise = bc._raise_if_lfs_pointer
 
-    def _mock_raise_if_lfs_pointer(path):  # noqa: F813
+    def _mock_raise_if_lfs_pointer(path):
         """Do nothing — skip the LFS-pointer check."""
-        pass
 
     bc._raise_if_lfs_pointer = _mock_raise_if_lfs_pointer
 
@@ -66,7 +64,9 @@ def _patch_calibrator():
         "scheduler_sample_times": np.arange(100, dtype=np.float32),
         "scheduler_classification_values": np.zeros(100, dtype=int),
         "scheduler_output_values": np.zeros(100, dtype=np.float32),
-        "Controller_Bank_Beta_ARV_Controller_Period_1_sample_times": np.arange(100, dtype=np.float32),
+        "Controller_Bank_Beta_ARV_Controller_Period_1_sample_times": np.arange(
+            100, dtype=np.float32
+        ),
         "Controller_Bank_Beta_ARV_Controller_Period_1_error_values": np.array(
             [0.0] * 100, dtype=np.float32
         ),
@@ -76,18 +76,16 @@ def _patch_calibrator():
         "side_Effects_Observer_times": np.array([0.0, 1.0, 2.0, 3.0, 4.0, 5.0], dtype=np.float32),
         "side_Effects_Observer_values": np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5], dtype=np.float32),
         # Large files - small representative subsets
-        "Force_times": np.arange(0, 1000, 10, dtype=np.float32),   # 100 entries
+        "Force_times": np.arange(0, 1000, 10, dtype=np.float32),  # 100 entries
         "Force_amplitude_values": np.ones(100, dtype=np.float32) * 50000,
-        "sEMG_times": np.arange(0, 1000, 10, dtype=np.float32),   # 100 entries
+        "sEMG_times": np.arange(0, 1000, 10, dtype=np.float32),  # 100 entries
         "sEMG_values": np.ones(100, dtype=np.float32) * 0.5,
     }
 
     _mock_txt_data = {
         "DBS_Amplitude_Interpolation_values.txt": np.array([0.0, 0.5, 1.0, 2.0, 3.0]),
         "DBS_Pulse_Width_Interpolation_values.txt": np.array([0.06, 0.13, 0.20]),
-        "Collaterals_Entrained_values.txt": np.array(
-            [0.0, 0.25, 0.5, 0.75, 1.0], dtype=float
-        ),
+        "Collaterals_Entrained_values.txt": np.array([0.0, 0.25, 0.5, 0.75, 1.0], dtype=float),
     }
 
     def _mock_csv(name: str) -> np.ndarray | None:
