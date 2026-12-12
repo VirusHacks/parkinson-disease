@@ -11,11 +11,25 @@ leaderboard evaluation seeds ``0-9``).
 
 from __future__ import annotations
 
+import math
+
 from parkinsons_Motor.core.models import ParkinsonsMotorAction, ParkinsonsMotorObservation
 
 
 class PIDPolicy:
-    """Task-agnostic safety-aware PID controller on beta and tremor ARV."""
+    """Task-agnostic safety-aware PID controller on beta and tremor ARV.
+
+    Structural bounds are checked in the constructor, so a bad value fails
+    before the first action instead of silently reversing a clamp:
+
+    * ``max_step`` (slew limit, mA/step) and ``integral_limit`` must be finite
+      and ``>= 0``. Zero is allowed: ``max_step=0`` holds the first amplitude,
+      ``integral_limit=0`` disables the integral term.
+    * ``min_amp`` and ``max_amp`` must be finite, ``>= 0`` and
+      ``min_amp <= max_amp``. Equal bounds are allowed and pin the amplitude.
+
+    Gains and setpoints are not restricted here.
+    """
 
     name = "pid"
     privileged = False
@@ -43,6 +57,12 @@ class PIDPolicy:
         frequency: float = 130.0,
         cmd_gain: float = 1.20,
     ) -> None:
+        _check_non_negative("max_step", max_step)
+        _check_non_negative("integral_limit", integral_limit)
+        _check_non_negative("min_amp", min_amp)
+        _check_non_negative("max_amp", max_amp)
+        if min_amp > max_amp:
+            raise ValueError(f"min_amp ({min_amp}) must be <= max_amp ({max_amp})")
         self.kp = kp
         self.ki = ki
         self.kd = kd
@@ -100,3 +120,11 @@ class PIDPolicy:
             dbs_pulse_width=self.pulse_width,
             dbs_frequency=self.frequency,
         )
+
+
+def _check_non_negative(name: str, value: float) -> None:
+    """Raise ``ValueError`` unless ``value`` is a finite number ``>= 0``."""
+    if not math.isfinite(value):
+        raise ValueError(f"{name} must be finite, got {value!r}")
+    if value < 0:
+        raise ValueError(f"{name} must be >= 0, got {value!r}")
