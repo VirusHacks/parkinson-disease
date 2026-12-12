@@ -63,6 +63,8 @@ class GuidedTour {
     this.overlay = null;
     this.popup = null;
     this.spotlight = null;
+    this._userInteracted = false;
+    this._autoStartTimer = null;
     this._reposition = this._reposition.bind(this);
     this._buildHelpButton();
     // Auto-start on every load, but only once the 3D assets and UI are in
@@ -117,10 +119,26 @@ class GuidedTour {
 
   async _autoStartWhenReady() {
     await this._waitForReady();
+    // The visitor may have opened and closed (or be reading) the tour from
+    // the help button while we were waiting for assets. Never override that.
+    if (this._userInteracted) { return; }
     // Small grace delay so layout has a frame to settle after the loader
     // fades out, otherwise the first popup positions against a transient
     // rect (e.g. .brain-panel still has its loading text width).
-    window.setTimeout(() => this.start(), 350);
+    this._autoStartTimer = window.setTimeout(() => {
+      this._autoStartTimer = null;
+      // Re-check: interaction during the grace interval must also win.
+      if (this._userInteracted) { return; }
+      this.start();
+    }, 350);
+  }
+
+  _cancelAutoStart() {
+    this._userInteracted = true;
+    if (this._autoStartTimer !== null) {
+      window.clearTimeout(this._autoStartTimer);
+      this._autoStartTimer = null;
+    }
   }
 
   _buildHelpButton() {
@@ -128,11 +146,17 @@ class GuidedTour {
     btn.className = 'tour-help-btn';
     btn.textContent = '? Tour';
     btn.title = 'Replay the guided tour';
-    btn.addEventListener('click', () => this.start());
+    btn.addEventListener('click', () => {
+      this._cancelAutoStart();
+      this.start();
+    });
     document.body.appendChild(btn);
   }
 
   start() {
+    // Any explicit start (help button) marks the tour as used for this page
+    // load, so a pending automatic start can no longer reset it to step one.
+    this._cancelAutoStart();
     this.idx = 0;
     if (this.overlay) { this.stop(); }
     this._buildOverlay();
