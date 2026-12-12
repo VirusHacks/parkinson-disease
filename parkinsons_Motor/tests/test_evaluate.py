@@ -36,8 +36,30 @@ def test_every_episode_is_kept_and_summarised(report):
 
 
 def test_report_records_provenance_and_config(report):
-    assert {"git_commit", "generated_on"} <= set(report["provenance"])
+    assert {
+        "git_commit",
+        "generated_on",
+        "python_version",
+        "numpy_version",
+        "scipy_version",
+    } <= set(report["provenance"])
     assert report["config"]["seeds"] == [0, 1, 2]
+
+
+def test_write_report_exports_runtime_versions_to_json(tmp_path):
+    from parkinsons_Motor.evaluation.eval_suite import provenance
+
+    synthetic_report = {
+        "provenance": provenance(),
+        "config": {"policies": ["no_dbs"], "tasks": ["easy"], "seeds": [0]},
+        "results": {},
+        "episodes": [],
+    }
+    json_path, _ = write_report(synthetic_report, tmp_path / "synthetic")
+    exported = json.loads(json_path.read_text(encoding="utf-8"))
+    prov = exported["provenance"]
+    for key in ("python_version", "numpy_version", "scipy_version"):
+        assert isinstance(prov[key], str) and prov[key]
 
 
 def test_markdown_marks_the_oracle(report):
