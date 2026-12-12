@@ -1,6 +1,7 @@
 """The leaderboard is generated from committed results, and those results reproduce."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -31,6 +32,28 @@ def test_committed_leaderboard_matches_a_fresh_build():
     assert _rounded(
         json.loads((ROOT / leaderboard.JSON_PATH).read_text(encoding="utf-8"))
     ) == _rounded(entries)
+
+
+def test_missing_measurements_are_distinct_from_measured_zero(tmp_path, monkeypatch):
+    baseline = tmp_path / leaderboard.BASELINES
+    baseline.parent.mkdir(parents=True)
+    data = {
+        "results": {"ctrl": {"privileged": False}},
+        "episodes": [{"policy": "ctrl", "task_id": "easy", "score": 0.0, "success": False}],
+    }
+    baseline.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(leaderboard, "LLM_RUNS", {"model": Path("run.json")})
+    run = {"per_task": [{"task_id": "hard", "rollouts": []}]}
+    (tmp_path / "run.json").write_text(json.dumps(run), encoding="utf-8")
+
+    markdown, entries = leaderboard.build(tmp_path)
+    ctrl, model = entries
+    assert set(ctrl["tasks"]) == {"easy"}
+    assert ctrl["tasks"]["easy"]["n"] == 1
+    assert model["tasks"] == {}
+    assert "| ctrl | scripted | 0.000 [0.000, 0.000] (0%, n=1) | - | - |" in markdown
+    assert "| model | zero-shot LLM | - | - | - |" in markdown
+    assert "No deployable controller has recorded `hard` task measurements" in markdown
 
 
 def test_every_row_cites_an_existing_result_file_and_no_placeholder():

@@ -46,6 +46,7 @@ def _task_summary(scores: list[float], successes: int) -> dict[str, Any]:
 
 
 def collect(root: Path = REPO_ROOT) -> list[dict[str, Any]]:
+    """Omit tasks without observations so a measured zero remains distinguishable."""
     entries: list[dict[str, Any]] = []
 
     baselines = json.loads((root / BASELINES).read_text(encoding="utf-8"))
@@ -55,6 +56,8 @@ def collect(root: Path = REPO_ROOT) -> list[dict[str, Any]]:
             runs = [
                 e for e in baselines["episodes"] if e["policy"] == name and e["task_id"] == task_id
             ]
+            if not runs:
+                continue
             per_task[task_id] = _task_summary(
                 [e["score"] for e in runs], sum(e["success"] for e in runs)
             )
@@ -66,6 +69,8 @@ def collect(root: Path = REPO_ROOT) -> list[dict[str, Any]]:
         per_task = {}
         for task in run["per_task"]:
             rollouts = task["rollouts"]
+            if not rollouts:
+                continue
             per_task[task["task_id"]] = _task_summary(
                 [r["score"] for r in rollouts], sum(r["success"] for r in rollouts)
             )
