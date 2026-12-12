@@ -20,6 +20,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
+from parkinsons_Motor import __version__
 from parkinsons_Motor.evaluation.eval_suite import provenance, summarize_scores
 from parkinsons_Motor.policies import EpisodeResult, list_policies, make_policy, run_episode
 from parkinsons_Motor.tasks.registry import TASK_REGISTRY
@@ -158,6 +159,7 @@ def write_report(report: dict[str, Any], out: Path) -> tuple[Path, Path]:
 
 def main(argv: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
+    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     ap.add_argument("--policies", nargs="+", default=list_policies(), choices=list_policies())
     ap.add_argument(
         "--tasks",
