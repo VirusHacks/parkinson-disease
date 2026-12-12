@@ -80,7 +80,11 @@ def test_search_ranks_candidates_and_writes_both_reports(monkeypatch, tmp_path, 
         score = 1.0 - abs(amp - 1.0)
         return {"score": score, "success": score > 0.9, "patient_profile_id": patient_profile_id}
 
+    public_seeds = [0, 1, 4]
+    assert len(public_seeds) != 4
+
     monkeypatch.setattr(tps, "run_episode", fake_run_episode)
+    monkeypatch.setattr(tps, "PUBLIC_SEEDS", public_seeds)
     monkeypatch.setattr(tps, "OUTPUT_DIR", tmp_path / "search")
     monkeypatch.setattr(tps, "JSON_PATH", tmp_path / "search" / "result.json")
     monkeypatch.setattr(tps, "MD_PATH", tmp_path / "search" / "result.md")
@@ -90,7 +94,7 @@ def test_search_ranks_candidates_and_writes_both_reports(monkeypatch, tmp_path, 
     payload = json.loads((tmp_path / "search" / "result.json").read_text(encoding="utf-8"))
     best = payload["best_candidate"]
     assert best["amp"] == 1.0
-    assert best["public_successes"] == len(tps.PUBLIC_SEEDS)
+    assert best["public_successes"] == len(public_seeds)
     assert best["public_summary"]["std"] == 0.0
     assert len(payload["top_candidates"]) == 12
     objectives = [candidate["objective"] for candidate in payload["top_candidates"]]
@@ -99,5 +103,7 @@ def test_search_ranks_candidates_and_writes_both_reports(monkeypatch, tmp_path, 
     markdown = (tmp_path / "search" / "result.md").read_text(encoding="utf-8")
     assert markdown.startswith("# Tremor Policy Search")
     assert "- amplitude: `1.00` mA" in markdown
+    assert f"- public successes: `{best['public_successes']}/{len(public_seeds)}`" in markdown
     assert markdown.count("\n| ") == 1 + 12  # header row plus the top 12
+    assert markdown.count(f"/{len(public_seeds)} |") == 12  # every table row uses the seed count
     assert "Wrote" in capsys.readouterr().out
