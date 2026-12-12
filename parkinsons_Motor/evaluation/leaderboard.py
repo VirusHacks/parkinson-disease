@@ -104,6 +104,48 @@ def _cell(summary: dict[str, Any] | None) -> str:
     )
 
 
+def _recorded_successes(task: dict[str, Any] | None) -> int:
+    """Recorded episode successes behind one task summary."""
+    if task is None or not task.get("n"):
+        return 0
+    if "successes" in task:
+        return int(task["successes"])
+    return round(task["success_rate"] * task["n"])
+
+
+def _challenge_status(entries: list[dict[str, Any]]) -> list[str]:
+    """Challenge status lines, from non-oracle hard-task measurements only.
+
+    The status follows the recorded hard-task episode successes; a mean at or
+    above the task threshold does not by itself count as a pass.
+    """
+    hard_threshold = TASK_REGISTRY["hard"].success_threshold
+    deployable = [e for e in entries if not e["kind"].startswith("oracle")]
+    rows = [e for e in deployable if "hard" in e["tasks"]]
+    total_successes = sum(_recorded_successes(e["tasks"]["hard"]) for e in rows)
+    total_episodes = sum(int(e["tasks"]["hard"].get("n", 0) or 0) for e in rows)
+    best_hard = max((e["tasks"]["hard"]["mean"] for e in rows), default=0.0)
+    if not rows:
+        return [
+            f"No deployable controller has recorded `hard` task measurements "
+            f"(threshold `{hard_threshold:.2f}`)."
+        ]
+    if total_successes == 0:
+        return [
+            "No deployable controller has any recorded `hard` episode success",
+            f"(recorded `hard` pass rate 0.0 over {total_episodes} episodes; "
+            f"the highest recorded `hard` mean is `{best_hard:.3f}`, "
+            f"threshold `{hard_threshold:.2f}`).",
+        ]
+    pass_rate = total_successes / total_episodes if total_episodes else 0.0
+    return [
+        f"{total_successes} of {total_episodes} recorded `hard` episodes across "
+        f"deployable controllers passed (pass rate {pass_rate:.0%});",
+        f"the highest recorded `hard` mean is `{best_hard:.3f}` "
+        f"(threshold `{hard_threshold:.2f}`).",
+    ]
+
+
 def to_markdown(entries: list[dict[str, Any]]) -> str:
     thresholds = ", ".join(f"{t} {TASK_REGISTRY[t].success_threshold:.2f}" for t in TASKS)
     lines = [
@@ -127,13 +169,6 @@ def to_markdown(entries: list[dict[str, Any]]) -> str:
         lines.append(
             f"| {e['name']} | {e['kind']} | {cells} | [`{e['source']}`](../{e['source']}) |"
         )
-    hard_threshold = TASK_REGISTRY["hard"].success_threshold
-    deployable_hard = [
-        e["tasks"]["hard"]["mean"]
-        for e in ranked
-        if not e["kind"].startswith("oracle") and "hard" in e["tasks"]
-    ]
-    best_hard = max(deployable_hard, default=0.0)
     lines += [
         "",
         "## Notes",
@@ -151,8 +186,8 @@ def to_markdown(entries: list[dict[str, Any]]) -> str:
         "",
         "## Open challenge: beat `hard`",
         "",
-        f"No deployable controller on the board passes `hard` yet (threshold `{hard_threshold:.2f}`, current highest",
-        f"mean `{best_hard:.3f}`). Trained RL agents (PPO, SAC, recurrent policies), classical controllers",
+        *_challenge_status(ranked),
+        "Trained RL agents (PPO, SAC, recurrent policies), classical controllers",
         "(PID, MPC), scripted policies and fine-tuned LLMs are all welcome. See",
         "[EXTENDING.md](./EXTENDING.md#add-a-policy-and-put-it-on-the-leaderboard),",
         "[RL.md](./RL.md) and the [CPU quickstart notebook](../notebooks/quickstart_gym_controller.ipynb),",

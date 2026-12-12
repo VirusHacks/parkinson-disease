@@ -81,3 +81,69 @@ def test_saved_llm_rollouts_replay_in_the_current_environment(model):
                 assert gap == pytest.approx(0.0, abs=1e-4) or gap == pytest.approx(0.14, abs=1e-4)
             else:
                 assert score == pytest.approx(rollout["score"], abs=1e-4)
+
+
+def _task_summary(n, mean, successes):
+    return {
+        "n": n,
+        "mean": mean,
+        "ci95_low": mean,
+        "ci95_high": mean,
+        "std": 0.0,
+        "sample_std": 0.0,
+        "min": mean,
+        "max": mean,
+        "success_rate": successes / n if n else 0.0,
+    }
+
+
+def _entry(name, kind, hard_n, hard_mean, hard_successes):
+    tasks = {
+        "easy": _task_summary(2, 0.5, 1),
+        "medium": _task_summary(2, 0.5, 1),
+        "hard": _task_summary(hard_n, hard_mean, hard_successes),
+    }
+    return {"name": name, "kind": kind, "source": "synthetic", "tasks": tasks}
+
+
+def _challenge_section(md):
+    tail = md.split("## Open challenge: beat `hard`", 1)[1]
+    return tail.split("Trained RL agents", 1)[0]
+
+
+def test_challenge_reports_no_recorded_successes():
+    entries = [_entry("ctrl", "scripted", hard_n=4, hard_mean=0.50, hard_successes=0)]
+    md = leaderboard.to_markdown(entries)
+    assert "No deployable controller has any recorded `hard` episode success" in md
+    assert "pass rate 0.0 over 4 episodes" in md
+    assert "highest recorded `hard` mean is `0.500`" in md
+    assert "passes `hard` yet" not in md
+
+
+def test_challenge_reports_partial_successes():
+    entries = [_entry("ctrl", "scripted", hard_n=4, hard_mean=0.30, hard_successes=2)]
+    md = leaderboard.to_markdown(entries)
+    assert "2 of 4 recorded `hard` episodes across deployable controllers passed" in md
+    assert "pass rate 50%" in md
+
+
+def test_challenge_reports_a_successful_row():
+    entries = [_entry("ctrl", "scripted", hard_n=3, hard_mean=0.10, hard_successes=3)]
+    md = leaderboard.to_markdown(entries)
+    assert "3 of 3 recorded `hard` episodes across deployable controllers passed" in md
+    assert "pass rate 100%" in md
+    assert "the highest recorded `hard` mean is `0.100`" in md
+    assert "the benchmark is solved" not in md
+
+
+def test_oracle_successes_do_not_change_the_deployable_challenge():
+    deployable = [_entry("ctrl", "scripted", hard_n=4, hard_mean=0.50, hard_successes=0)]
+    oracle = _entry(
+        "ref", "oracle (reads hidden state)", hard_n=3, hard_mean=0.90, hard_successes=3
+    )
+    md_deployable = leaderboard.to_markdown(deployable)
+    md_with_oracle = leaderboard.to_markdown([*deployable, oracle])
+    assert "ref" in md_with_oracle
+    assert _challenge_section(md_deployable) == _challenge_section(md_with_oracle)
+    assert "3 of 3 recorded" not in _challenge_section(md_with_oracle)
+    assert "highest recorded `hard` mean is `0.500`" in _challenge_section(md_with_oracle)
