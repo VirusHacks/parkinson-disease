@@ -14,7 +14,9 @@ from __future__ import annotations
 import argparse
 import platform
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from typing import Any
 
 import gymnasium as gym
 import numpy as np
@@ -36,46 +38,88 @@ def _time_episodes(run_episode: Callable[[int], int], episodes: int) -> tuple[fl
     return steps / elapsed, episodes / elapsed
 
 
-def _environment_runner(task_id: str) -> Callable[[int], int]:
+def _close_env(env: Any) -> None:
+    """Close ``env`` when it owns a ``close`` method."""
+    close = getattr(env, "close", None)
+    if callable(close):
+        close()
+
+
+@contextmanager
+def _action_space(task_id: str) -> Iterator[gym.spaces.Space]:
+    """Yield the task's action space, closing the temporary env that owns it."""
+    env = gym.make(f"MotorAssist/{task_id}-v0")
+    try:
+        # The unscaled Gymnasium action space holds the physical bounds of each parameter.
+        space = env.action_space
+        space.seed(0)
+        yield space
+    finally:
+        _close_env(env)
+
+
+@contextmanager
+def _environment_runner(task_id: str) -> Iterator[Callable[[int], int]]:
+    """Yield a run function that steps a direct environment across episodes.
+
+    The direct environment is closed when the runner's context exits, even if an
+    episode or the timing raises. The temporary env used only to read the action
+    space is closed as soon as the space is obtained.
+    """
     env = ParkinsonsMotorEnvironment()
-    # The unscaled Gymnasium action space holds the physical bounds of each parameter.
-    space = gym.make(f"MotorAssist/{task_id}-v0").action_space
-    space.seed(0)
+    try:
+        with _action_space(task_id) as space:
 
-    def run(seed: int) -> int:
-        obs = env.reset(task_id=task_id, seed=seed)
-        steps = 0
-        while not obs.done:
-            motor, amplitude, pulse_width, frequency = (float(x) for x in space.sample())
-            obs = env.step(
-                ParkinsonsMotorAction(
-                    motor_command=motor,
-                    dbs_amplitude=amplitude,
-                    dbs_pulse_width=pulse_width,
-                    dbs_frequency=frequency,
-                )
-            )
-            steps += 1
-        return steps
+            def run(seed: int) -> int:
+                obs = env.reset(task_id=task_id, seed=seed)
+                steps = 0
+                while not obs.done:
+                    motor, amplitude, pulse_width, frequency = (float(x) for x in space.sample())
+                    obs = env.step(
+                        ParkinsonsMotorAction(
+                            motor_command=motor,
+                            dbs_amplitude=amplitude,
+                            dbs_pulse_width=pulse_width,
+                            dbs_frequency=frequency,
+                        )
+                    )
+                    steps += 1
+                return steps
 
-    return run
+        yield run
+    finally:
+        _close_env(env)
 
 
-def _gym_runner(task_id: str) -> Callable[[int], int]:
+@contextmanager
+def _gym_runner(task_id: str) -> Iterator[Callable[[int], int]]:
+    """Yield a run function that steps a Gymnasium-wrapped environment."""
     env = gym.make(f"MotorAssist/{task_id}-v0", rescale_actions=True)
-    env.action_space.seed(0)
+    try:
+        env.action_space.seed(0)
 
-    def run(seed: int) -> int:
-        env.reset(seed=seed)
-        steps = 0
-        done = False
-        while not done:
-            _, _, terminated, truncated, _ = env.step(env.action_space.sample())
-            done = terminated or truncated
-            steps += 1
-        return steps
+        def run(seed: int) -> int:
+            env.reset(seed=seed)
+            steps = 0
+            done = False
+            while not done:
+                _, _, terminated, truncated, _ = env.step(env.action_space.sample())
+                done = terminated or truncated
+                steps += 1
+            return steps
 
-    return run
+        yield run
+    finally:
+        _close_env(env)
+
+
+def _load_calibration() -> None:
+    """Reset one environment to load the calibration, closing it afterwards."""
+    env = ParkinsonsMotorEnvironment()
+    try:
+        env.reset(task_id="easy", seed=0)
+    finally:
+        _close_env(env)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -84,7 +128,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     # Load the calibration once so it is not counted in the first measurement.
-    ParkinsonsMotorEnvironment().reset(task_id="easy", seed=0)
+    _load_calibration()
 
     print(f"Machine: {platform.processor() or platform.machine()} | {platform.system()} "
           f"{platform.release()} | Python {platform.python_version()} | numpy {np.__version__}")  # fmt: skip
@@ -96,7 +140,10 @@ def main(argv: list[str] | None = None) -> None:
             ("ParkinsonsMotorEnvironment", _environment_runner),
             ("Gymnasium wrapper", _gym_runner),
         ):
-            steps_per_s, episodes_per_s = _time_episodes(runner(task_id), args.episodes)
+            # Setup (environment creation, action space acquisition) happens here,
+            # before the timed region; cleanup happens when the context exits.
+            with runner(task_id) as run:
+                steps_per_s, episodes_per_s = _time_episodes(run, args.episodes)
             print(f"| {task_id} | {name} | {steps_per_s:,.0f} | {episodes_per_s:,.1f} |")
 
 
