@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -50,12 +51,14 @@ def collect(root: Path = REPO_ROOT) -> list[dict[str, Any]]:
     entries: list[dict[str, Any]] = []
 
     baselines = json.loads((root / BASELINES).read_text(encoding="utf-8"))
+    runs_by_policy_task = defaultdict(list)
+    for episode in baselines["episodes"]:
+        runs_by_policy_task[episode["policy"], episode["task_id"]].append(episode)
+
     for name, res in baselines["results"].items():
         per_task = {}
         for task_id in TASKS:
-            runs = [
-                e for e in baselines["episodes"] if e["policy"] == name and e["task_id"] == task_id
-            ]
+            runs = runs_by_policy_task.get((name, task_id))
             if not runs:
                 continue
             per_task[task_id] = _task_summary(

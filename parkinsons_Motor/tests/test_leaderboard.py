@@ -34,6 +34,32 @@ def test_committed_leaderboard_matches_a_fresh_build():
     ) == _rounded(entries)
 
 
+def test_collect_groups_interleaved_episodes_in_source_order(tmp_path, monkeypatch):
+    baseline = tmp_path / leaderboard.BASELINES
+    baseline.parent.mkdir(parents=True)
+    data = {
+        "results": {"a": {"privileged": False}, "b": {"privileged": True}},
+        "episodes": [
+            {"policy": "b", "task_id": "easy", "score": 0.4, "success": False},
+            {"policy": "a", "task_id": "hard", "score": 0.8, "success": True},
+            {"policy": "a", "task_id": "easy", "score": 0.9, "success": True},
+            {"policy": "b", "task_id": "easy", "score": 0.6, "success": True},
+            {"policy": "a", "task_id": "hard", "score": 0.2, "success": False},
+        ],
+    }
+    baseline.write_text(json.dumps(data), encoding="utf-8")
+    monkeypatch.setattr(leaderboard, "LLM_RUNS", {})
+    # A mean would hide changes to the order of scores within a group.
+    monkeypatch.setattr(leaderboard, "summarize_scores", lambda scores: {"scores": scores})
+
+    a, b = leaderboard.collect(tmp_path)
+    assert [a["name"], b["name"]] == ["a", "b"]
+    assert list(a["tasks"]) == ["easy", "hard"]
+    assert a["tasks"]["easy"] == {"scores": [0.9], "success_rate": 1.0}
+    assert a["tasks"]["hard"] == {"scores": [0.8, 0.2], "success_rate": 0.5}
+    assert b["tasks"] == {"easy": {"scores": [0.4, 0.6], "success_rate": 0.5}}
+
+
 def test_missing_measurements_are_distinct_from_measured_zero(tmp_path, monkeypatch):
     baseline = tmp_path / leaderboard.BASELINES
     baseline.parent.mkdir(parents=True)
