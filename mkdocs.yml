@@ -27,6 +27,7 @@ nav:
       - Glossary: GLOSSARY.md
   - Using it:
       - Your first contribution: CONTRIBUTOR_START.md
+      - CI troubleshooting: CI_TROUBLESHOOTING.md
       - Project ideas: PROJECT_IDEAS.md
       - "Tutorial: your first controller": TUTORIAL.md
       - Training with RL libraries: RL.md
