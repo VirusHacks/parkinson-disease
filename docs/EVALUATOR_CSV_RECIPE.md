@@ -101,3 +101,20 @@ Expected output:
 ```text
 No episode rows found.
 ```
+
+## Compare two saved runs
+
+From the repository root, pass the earlier report first and the later report second:
+
+```bash
+python scripts/compare_eval_csv.py before.csv after.csv > changes.csv
+```
+
+The script matches `(policy, task_id, patient_profile_id, seed)` regardless of row order.
+For a `matched` row, `score_after_minus_before` is the second score minus the first.
+For example, a synthetic change from `0.58` to `0.61` gives `0.03`. A key found in just
+one file is labelled `before_only` or `after_only` with a blank difference, not zero.
+A duplicate key in either file stops the comparison and identifies the file, line and key.
+
+This is a descriptive comparison only. It does not test statistical significance or prove
+that a policy improved.
