@@ -269,6 +269,7 @@ def test_reset_with_options_overrides_task_and_profile():
         # After reset with "fragile" profile, beta/tremor should reflect the fragile scales.
         assert info["step"] == 0
         assert env._episode_task == "hard"
+        assert env._env._profile.profile_id == "fragile"
         assert env._n_steps == get_task("hard").n_steps
         # Verify step/progress is 0 at start
         assert obs[-1] == 0.0
@@ -286,6 +287,7 @@ def test_reset_without_options_returns_to_constructor_defaults():
         obs, info = env.reset(seed=0)
         assert info["task_id"] == "easy"
         assert env._episode_task == "easy"
+        assert env._env._profile.profile_id == "balanced"
         assert env._n_steps == get_task("easy").n_steps
         # Progress should be zero after reset
         assert obs[-1] == 0.0
