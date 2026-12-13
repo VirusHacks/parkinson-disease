@@ -5,10 +5,28 @@ standard algorithms can train on it without an LLM. It runs the environment in-p
 
 ## Install
 
+For running or training controllers, install from PyPI. The wheel bundles the calibration data,
+so no repository clone or Git LFS setup is needed:
+
 ```bash
-cd parkinsons_Motor
-uv sync --extra rl          # or: pip install "openenv-parkinsons_Motor[rl]"
+python -m pip install openenv-parkinsons-motor          # core environment, evaluator and server
+python -m pip install "openenv-parkinsons-motor[rl]"    # or: also install Gymnasium for this page
 ```
+
+Choose the `rl` extra to run the examples below. Use a source checkout only when editing the
+project—for example, to register a new policy in `policies/registry.py` and submit it in a pull
+request:
+
+```bash
+git lfs install
+git clone https://github.com/VirusHacks/parkinson-disease.git
+cd parkinson-disease
+git lfs pull
+cd parkinsons_Motor
+uv sync --extra dev --extra rl
+```
+
+In a source checkout, run Python and installed commands through `uv run`.
 
 ## Use
 
@@ -72,6 +90,20 @@ The [leaderboard](./LEADERBOARD.md) ranks by the grader score, not by the summed
 The leaderboard evaluates on seeds 0-9, so **train on other seeds** (for example 1000 and up) to
 avoid fitting the evaluation episodes. Without a seed, the wrapper draws one from its own
 generator, so a wrapper seeded once gives a reproducible sequence of episodes.
+
+## Score registered controllers
+
+The PyPI package also installs `motorassist-eval`. Use it to compare bundled controllers on the
+leaderboard tasks and seeds:
+
+```bash
+motorassist-eval --policies heuristic pid --tasks easy medium hard --seeds 0-9
+```
+
+The command prints mean grader scores, 95% confidence intervals and success rates. A source
+checkout can run the same command as `uv run motorassist-eval`. To make a new controller available
+by name, register it in `policies/registry.py`; see
+[EXTENDING.md](./EXTENDING.md#add-a-policy-and-put-it-on-the-leaderboard).
 
 ## Throughput
 

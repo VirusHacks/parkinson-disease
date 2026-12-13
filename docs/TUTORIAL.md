@@ -10,8 +10,23 @@ episodes are deterministic for a given task and seed.
 
 ## 1. Install
 
-You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/) and [Git LFS](https://git-lfs.com).
-The calibration data lives in Git LFS; without it the environment fails to load.
+You need Python 3.11 or newer. If you only want to run the environment or its bundled
+controllers, install from PyPI. The wheel includes the calibration data, so this path needs
+neither a repository clone nor Git LFS:
+
+```bash
+python -m pip install openenv-parkinsons-motor          # core environment, evaluator and server
+python -m pip install "openenv-parkinsons-motor[rl]"    # or: also install the Gymnasium interface
+```
+
+Choose one of those commands; the core install is enough for this tutorial. Use the `rl` extra
+if you also want to train through Gymnasium as described in [RL.md](./RL.md).
+
+### Source checkout for contributors
+
+Use a source checkout instead if you plan to edit the project. In particular, section 3 changes
+`policies/scripted.py` and `policies/registry.py`, so following it for a pull request requires the
+repository, [uv](https://docs.astral.sh/uv/) and [Git LFS](https://git-lfs.com):
 
 ```bash
 git lfs install
@@ -23,7 +38,8 @@ cd parkinsons_Motor
 uv sync --extra dev
 ```
 
-All the commands below run from `parkinsons_Motor/`.
+Source-checkout commands below run from `parkinsons_Motor/` and use `uv run`. With a PyPI
+installation, run `python` and the installed `motorassist-eval` command directly.
 
 ## 2. Run one episode
 
@@ -50,7 +66,8 @@ print(f"const_mid on easy, seed 0: score {result.score:.3f}, success {result.suc
 ```
 
 ```bash
-uv run python first_episode.py
+python first_episode.py          # PyPI installation
+uv run python first_episode.py   # source checkout
 ```
 
 ```text
@@ -71,6 +88,9 @@ What you are looking at:
 Every field is described in [STATE_ACTION_SPACE.md](./STATE_ACTION_SPACE.md).
 
 ## 3. Write a controller
+
+A registered controller is a source contribution. PyPI-only users can experiment in a standalone
+script, but need a source checkout before adding a named policy for evaluation or a pull request.
 
 A simple idea: stimulate more when beta is high. Add this function to the end of
 `policies/scripted.py`:
@@ -110,11 +130,18 @@ truth) or `obs.event_schedule_summary` (future events); see [EXTENDING.md](./EXT
 
 ## 4. Score it on seeds 0-9
 
-The leaderboard uses seeds 0-9 on easy, medium and hard. Run your controller next to the
-`heuristic` baseline:
+The PyPI package installs `motorassist-eval`. You can immediately score bundled policies on the
+leaderboard's seeds 0-9 for easy, medium and hard:
 
 ```bash
-uv run python -m parkinsons_Motor.evaluation.evaluate --policies beta_proportional heuristic --seeds 0-9
+motorassist-eval --policies const_mid heuristic --tasks easy medium hard --seeds 0-9
+```
+
+After registering `beta_proportional` in a source checkout, run it next to the `heuristic`
+baseline with the same command through the project environment:
+
+```bash
+uv run motorassist-eval --policies beta_proportional heuristic --tasks easy medium hard --seeds 0-9
 ```
 
 ```text
