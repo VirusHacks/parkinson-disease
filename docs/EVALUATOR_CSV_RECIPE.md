@@ -1,8 +1,12 @@
 # Recipe: summarize evaluator CSV results (standard library only)
 
 When you run `parkinsons_Motor.evaluation.evaluate` with `--out <path>`, it writes one row per
-episode to `<path>.csv` with columns `policy,privileged,task_id,seed,patient_profile_id,score,success,n_steps,total_reward`.
-This recipe groups those rows by `(policy, task_id)` using only Python's standard library (`csv.DictReader`), without `pandas` or recomputing confidence intervals.
+episode to the CSV path derived with `Path.with_suffix(".csv")`. The last suffix is replaced: for
+example, `--out results` writes `results.csv`, while `--out results.json` also writes `results.csv`
+(not `results.json.csv`). The CSV columns are
+`policy,privileged,task_id,seed,patient_profile_id,score,success,n_steps,total_reward`. This recipe
+groups those rows by `(policy, task_id)` using only Python's standard library (`csv.DictReader`),
+without `pandas` or recomputing confidence intervals.
 
 ## Script
 
