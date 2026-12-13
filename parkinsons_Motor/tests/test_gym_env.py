@@ -314,7 +314,7 @@ def test_caller_options_dict_unchanged_and_cleanup():
     try:
         options = {"task_id": "hard", "patient_profile_id": "fragile"}
         # Pass options dict directly; wrapper should not mutate it
-        obs, info = env.reset(seed=0, options=options)
+        _obs, info = env.reset(seed=0, options=options)
         # Options dict should be unchanged
         assert options == {"task_id": "hard", "patient_profile_id": "fragile"}
         # Info reflects the overridden task

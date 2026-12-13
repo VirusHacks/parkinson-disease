@@ -41,7 +41,7 @@ def _patch_calibrator():
     import parkinsons_Motor.brain_calibrator as bc
 
     # Keep a reference to the original _raise_if_lfs_pointer
-    original_raise = bc._raise_if_lfs_pointer
+    _ = bc._raise_if_lfs_pointer
 
     def _mock_raise_if_lfs_pointer(path):
         """Do nothing — skip the LFS-pointer check."""
