@@ -21,6 +21,33 @@ def test_parse_seeds_accepts_ranges_and_single_values():
     assert parse_seeds(["0-3", "10"]) == [0, 1, 2, 3, 10]
 
 
+@pytest.mark.parametrize(
+    ("specs", "expected"),
+    [
+        (["2", "2", "2"], [2]),
+        (["0-2", "2", "1-3"], [0, 1, 2, 3]),
+        (["5", "1-2", "5"], [5, 1, 2]),
+    ],
+)
+def test_parse_seeds_preserves_first_occurrence(specs, expected):
+    assert parse_seeds(specs) == expected
+
+
+def test_cli_evaluates_each_seed_once(monkeypatch):
+    from parkinsons_Motor.evaluation import evaluate as evaluate_module
+
+    calls = []
+
+    def record_seeds(policies, tasks, seeds, **kwargs):
+        calls.append(seeds)
+        return {}
+
+    monkeypatch.setattr(evaluate_module, "evaluate", record_seeds)
+    monkeypatch.setattr(evaluate_module, "to_markdown", lambda report: "")
+    main(["--seeds", "5", "1-2", "5", "2-3"])
+    assert calls == [[5, 1, 2, 3]]
+
+
 @pytest.fixture(scope="module")
 def report():
     return evaluate(["const_mid", "reference"], ["easy", "medium"], [0, 1, 2])

@@ -65,12 +65,12 @@ def expand_tasks(specs: Iterable[str]) -> list[str]:
 
 
 def parse_seeds(specs: Iterable[str]) -> list[int]:
-    """``["0-4", "10"]`` -> ``[0, 1, 2, 3, 4, 10]``."""
+    """Expand ranges and keep each seed once, in first-seen order."""
     seeds: list[int] = []
     for spec in specs:
         lo, sep, hi = spec.partition("-")
         seeds.extend(range(int(lo), int(hi) + 1) if sep else [int(lo)])
-    return seeds
+    return list(dict.fromkeys(seeds))
 
 
 def evaluate(
