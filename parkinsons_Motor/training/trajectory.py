@@ -235,6 +235,10 @@ class DBSTrajectoryDataset:
     @classmethod
     def load_dir(cls, directory: str | Path) -> DBSTrajectoryDataset:
         d = Path(directory)
+        if not d.exists():
+            raise FileNotFoundError(f"Trajectory directory does not exist: {d}")
+        if not d.is_dir():
+            raise NotADirectoryError(f"Trajectory path is not a directory: {d}")
         return cls([DBSTrajectory.load(p) for p in sorted(d.glob("*.json"))])
 
     def save_jsonl(self, path: str | Path, *, append: bool = False) -> None:

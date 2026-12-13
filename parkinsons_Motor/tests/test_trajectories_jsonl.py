@@ -5,7 +5,7 @@ import pytest
 from parkinsons_Motor.evaluation.evaluate import evaluate
 from parkinsons_Motor.policies import make_policy, run_episode
 from parkinsons_Motor.tasks.registry import TASK_REGISTRY
-from parkinsons_Motor.training.trajectory import DBSTrajectoryDataset
+from parkinsons_Motor.training.trajectory import DBSTrajectory, DBSTrajectoryDataset
 
 
 @pytest.fixture(scope="module")
@@ -64,6 +64,40 @@ def test_jsonl_round_trip(recorded, tmp_path):
     assert loaded[0].to_dict() == loaded[1].to_dict()
     assert loaded[0].grader_score == pytest.approx(recorded.trajectory.grader_score)
     assert loaded[0].amplitudes() == pytest.approx(recorded.trajectory.amplitudes())
+
+
+def test_load_dir_rejects_missing_directory(tmp_path):
+    missing = tmp_path / "missing"
+
+    with pytest.raises(FileNotFoundError, match="Trajectory directory does not exist"):
+        DBSTrajectoryDataset.load_dir(missing)
+
+
+def test_load_dir_rejects_regular_file(tmp_path):
+    file_path = tmp_path / "trajectory.json"
+    file_path.write_text("{}", encoding="utf-8")
+
+    with pytest.raises(NotADirectoryError, match="Trajectory path is not a directory"):
+        DBSTrajectoryDataset.load_dir(file_path)
+
+
+def test_load_dir_accepts_empty_directory(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+
+    assert len(DBSTrajectoryDataset.load_dir(empty)) == 0
+
+
+def test_load_dir_loads_json_files_in_filename_order(tmp_path):
+    trajectories = tmp_path / "trajectories"
+    trajectories.mkdir()
+    DBSTrajectory(episode_id="second", task_id="easy").save(trajectories / "b.json")
+    DBSTrajectory(episode_id="first", task_id="easy").save(trajectories / "a.json")
+    (trajectories / "notes.txt").write_text("not a trajectory", encoding="utf-8")
+
+    loaded = DBSTrajectoryDataset.load_dir(trajectories)
+
+    assert [trajectory.episode_id for trajectory in loaded] == ["first", "second"]
 
 
 def test_evaluator_writes_one_line_per_episode(tmp_path):
