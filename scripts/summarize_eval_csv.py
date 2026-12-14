@@ -23,9 +23,7 @@ def summarize_csv(path: Path) -> None:
         reader = csv.DictReader(fh)
         for row in reader:
             if None in row or None in row.values():
-                raise ValueError(
-                    f"line {reader.line_num}: row length does not match header"
-                )
+                raise ValueError(f"line {reader.line_num}: row length does not match header")
             for field in ("policy", "task_id", "score", "success"):
                 if row.get(field) is None:
                     raise ValueError(f"line {reader.line_num}: missing {field}")

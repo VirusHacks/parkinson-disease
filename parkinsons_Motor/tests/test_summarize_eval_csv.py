@@ -53,18 +53,14 @@ def test_unsorted_rows_and_padded_booleans(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("score", ["NaN", "inf", "-inf"])
 def test_non_finite_scores_are_rejected(tmp_path: Path, score: str) -> None:
-    result = run_summary(
-        tmp_path, f"policy,task_id,score,success\na,easy,{score},true\n"
-    )
+    result = run_summary(tmp_path, f"policy,task_id,score,success\na,easy,{score},true\n")
     assert result.returncode != 0
     assert "line 2: score must be finite" in result.stderr
     assert "Traceback" not in result.stderr
     assert not result.stdout
 
 
-@pytest.mark.parametrize(
-    "row", ["a,easy,1", "a,easy,1,true,extra"], ids=["short", "long"]
-)
+@pytest.mark.parametrize("row", ["a,easy,1", "a,easy,1,true,extra"], ids=["short", "long"])
 def test_row_length_mismatch_is_rejected(tmp_path: Path, row: str) -> None:
     result = run_summary(tmp_path, f"policy,task_id,score,success\n{row}\n")
     assert result.returncode != 0
