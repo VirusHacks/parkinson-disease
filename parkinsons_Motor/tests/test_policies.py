@@ -1,4 +1,3 @@
-
 """The policy interface: every registered policy plays a full, graded episode."""
 
 import itertools
@@ -174,15 +173,16 @@ def test_a_second_run_resets_the_policy_again_before_its_first_action():
 
 # Issue #425: test constant-policy gain and clipping without running an episode.
 
+
 @pytest.mark.parametrize(
     ("target", "gain", "expected"),
     [
-        (0.0, 1.0, 0.0),       # Zero
-        (0.5, 1.0, 0.5),       # Interior value
-        (-1.0, 1.0, -1.0),     # Exact lower boundary
-        (1.0, 1.0, 1.0),       # Exact upper boundary
-        (0.75, 2.0, 1.0),      # Clip above +1
-        (-0.75, 2.0, -1.0),    # Clip below -1
+        (0.0, 1.0, 0.0),  # Zero
+        (0.5, 1.0, 0.5),  # Interior value
+        (-1.0, 1.0, -1.0),  # Exact lower boundary
+        (1.0, 1.0, 1.0),  # Exact upper boundary
+        (0.75, 2.0, 1.0),  # Clip above +1
+        (-0.75, 2.0, -1.0),  # Clip below -1
     ],
 )
 def test_constant_policy_gain_and_clipping(target, gain, expected):
