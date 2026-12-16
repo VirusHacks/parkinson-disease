@@ -61,8 +61,14 @@ def summarize(values):
 def search(output_dir: Path = OUTPUT_DIR):
     if output_dir == _DEFAULT_OUTPUT_DIR:
         resolved_dir = Path(OUTPUT_DIR)
-        json_path = JSON_PATH if JSON_PATH != _DEFAULT_JSON_PATH else resolved_dir / "tremor_policy_search.json"
-        md_path = MD_PATH if MD_PATH != _DEFAULT_MD_PATH else resolved_dir / "tremor_policy_search.md"
+        json_path = (
+            JSON_PATH
+            if JSON_PATH != _DEFAULT_JSON_PATH
+            else resolved_dir / "tremor_policy_search.json"
+        )
+        md_path = (
+            MD_PATH if MD_PATH != _DEFAULT_MD_PATH else resolved_dir / "tremor_policy_search.md"
+        )
     else:
         resolved_dir = Path(output_dir)
         json_path = resolved_dir / "tremor_policy_search.json"
