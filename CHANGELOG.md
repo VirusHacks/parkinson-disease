@@ -9,7 +9,15 @@ graders or reported results is called out explicitly.
 ## [Unreleased]
 
 ### Fixed
+
 - The MkDocs link hook now leaves relative links inside fenced code examples unchanged (#391).
+
+- `scripts/fetch_stats.py` no longer stops the whole report when a provider answers 200 with
+  unexpected data: a missing or wrongly typed field, invalid JSON or invalid UTF-8, or `gh`
+  traffic JSON of another shape. That field is left empty and the section says
+  `partial (malformed: ...)`, or `unavailable (malformed response)` when nothing in it is usable.
+  Zero counts are kept, and a PyPI total with an unreadable row is left empty instead of too low
+  (#427).
 
 ## [0.2.2] - 2026-12-14
 
