@@ -8,6 +8,9 @@ graders or reported results is called out explicitly.
 
 ## [Unreleased]
 
+### Fixed
+- The MkDocs link hook now leaves relative links inside fenced code examples unchanged (#391).
+
 ## [0.2.2] - 2026-12-14
 
 A community release with **47 pull requests from 18 contributors** (`@amirplop`, `@Beehtrix`, `@charanreddy0006`, `@Dash10107`, `@Dheirav`, `@DYYKARE`, `@Eric-Kambire`, `@exitliqllm`, `@flaviomartil`, `@Furox-Art`, `@gulshairdev`, `@Max-WX-Chen`, `@MentalOfCrow`, `@priyanshiranawat15`, `@rishav-raj-genx`, `@veeda241`, `@VirusHacks`, `@YJuDeAd`).
