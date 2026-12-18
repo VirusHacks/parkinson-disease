@@ -158,10 +158,11 @@ def fetch_pypi() -> dict[str, Any]:
             if problems:
                 reasons.append(f"malformed: {', '.join(problems)}")
             reasons.extend(
-                f"HTTP {status}: {', '.join(fields)}"
-                for status, fields in http_failures.items()
+                f"HTTP {status}: {', '.join(fields)}" for status, fields in http_failures.items()
             )
-            prefix = "partial" if any(value is not None for value in measurements) else "unavailable"
+            prefix = (
+                "partial" if any(value is not None for value in measurements) else "unavailable"
+            )
             out["status"] = f"{prefix} ({'; '.join(reasons)})"
         else:
             out["status"] = _malformed_status(problems, measurements)
