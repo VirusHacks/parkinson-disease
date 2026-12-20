@@ -201,6 +201,47 @@ def test_rescaled_actions_map_onto_the_bounds():
     assert out_of_range.dbs_amplitude == 0.0 and out_of_range.dbs_frequency == 185.0
 
 
+@pytest.mark.parametrize(
+    ("vector", "rescaled", "expected"),
+    [
+        ([-1.0, 0.0, 0.06, 60.0], False, (-1.0, 0.0, 0.06, 60.0)),
+        ([1.0, 5.0, 0.20, 185.0], False, (1.0, 5.0, 0.20, 185.0)),
+        (
+            np.array([-1.0, 0.0, 0.06, 60.0], dtype=np.float32),
+            False,
+            (-1.0, 0.0, 0.06, 60.0),
+        ),
+        (
+            np.array([1.0, 5.0, 0.20, 185.0], dtype=np.float32),
+            False,
+            (1.0, 5.0, 0.20, 185.0),
+        ),
+        ([-1.0, -1.0, -1.0, -1.0], True, (-1.0, 0.0, 0.06, 60.0)),
+        ([1.0, 1.0, 1.0, 1.0], True, (1.0, 5.0, 0.20, 185.0)),
+        (np.full(4, -1.0, dtype=np.float32), True, (-1.0, 0.0, 0.06, 60.0)),
+        (np.full(4, 1.0, dtype=np.float32), True, (1.0, 5.0, 0.20, 185.0)),
+    ],
+    ids=[
+        "unscaled-low",
+        "unscaled-high",
+        "unscaled-low-float32",
+        "unscaled-high-float32",
+        "rescaled-low",
+        "rescaled-high",
+        "rescaled-low-float32",
+        "rescaled-high-float32",
+    ],
+)
+def test_action_bounds_map_exactly_to_physical_endpoints(vector, rescaled, expected):
+    action = gym_env.to_action(vector, rescaled=rescaled)
+    assert (
+        action.motor_command,
+        action.dbs_amplitude,
+        action.dbs_pulse_width,
+        action.dbs_frequency,
+    ) == expected
+
+
 # Each of these used to be accepted silently or to fail with a message about NumPy or pydantic and not
 # about the action. The first two are the dangerous ones: broadcasting turned them into four controls.
 MALFORMED_ACTIONS = {
@@ -398,6 +439,38 @@ def test_caller_options_dict_unchanged_and_cleanup():
         assert options == {"task_id": "hard", "patient_profile_id": "fragile"}
         # Info reflects the overridden task
         assert info["task_id"] == "hard"
+    finally:
+        env.close()
+
+
+def test_observation_progress_encoding_across_episode():
+    """Progress feature is 0.0 on reset, 1/n after one step, and 1.0 on the terminal step."""
+    n_steps = get_task("easy").n_steps
+    action = np.zeros(4, dtype=np.float32)
+    env = gym_env.MotorAssistGymEnv("easy")
+    try:
+        obs, info = env.reset(seed=0)
+        assert info["step"] == 0
+        assert obs.dtype == np.float32
+        assert obs.shape == env.observation_space.shape
+        assert env.observation_space.contains(obs)
+        assert obs[-1] == 0.0
+
+        step = 0
+        terminated = False
+        while not terminated:
+            obs, _reward, terminated, truncated, info = env.step(action)
+            step += 1
+            assert not truncated
+            assert info["step"] == step
+            assert obs.dtype == np.float32
+            assert obs.shape == env.observation_space.shape
+            assert env.observation_space.contains(obs)
+            if step == 1:
+                assert obs[-1] == pytest.approx(1 / n_steps)
+
+        assert step == n_steps
+        assert obs[-1] == 1.0
     finally:
         env.close()
 
