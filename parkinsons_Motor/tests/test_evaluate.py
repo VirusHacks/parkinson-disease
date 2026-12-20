@@ -569,6 +569,8 @@ def test_cli_rejects_report_path_that_is_an_existing_directory(
     assert f"run{suffix}" in err
     assert "existing directory" in err
     assert existing_dir.is_dir()
+
+
 # ── #585: registry-based task group expansion, deduplication and error handling ──
 
 
