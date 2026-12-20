@@ -190,6 +190,8 @@ def test_component_helpers_return_zero_on_empty_trajectory(fn, needs_task: bool)
 
 def test_weighted_mean_empty_returns_zero() -> None:
     assert weighted_mean([]) == 0.0
+
+
 @pytest.mark.parametrize("task_id", PUBLIC_TASKS)
 def test_is_success_threshold_boundary(task_id: str) -> None:
     task = TASK_REGISTRY[task_id]
