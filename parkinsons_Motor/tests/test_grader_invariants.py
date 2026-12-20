@@ -22,6 +22,7 @@ from parkinsons_Motor.graders.dbs_graders import (
     GRADER_REGISTRY,
     compute_score,
     compute_score_details,
+    is_success,
 )
 from parkinsons_Motor.graders.scenario_graders import (
     EXERCISE_BOUT_WEIGHTS,
@@ -189,3 +190,9 @@ def test_component_helpers_return_zero_on_empty_trajectory(fn, needs_task: bool)
 
 def test_weighted_mean_empty_returns_zero() -> None:
     assert weighted_mean([]) == 0.0
+@pytest.mark.parametrize("task_id", PUBLIC_TASKS)
+def test_is_success_threshold_boundary(task_id: str) -> None:
+    task = TASK_REGISTRY[task_id]
+    assert is_success(task, task.success_threshold - 1e-9) is False
+    assert is_success(task, task.success_threshold) is True
+    assert is_success(task, task.success_threshold + 1e-9) is True

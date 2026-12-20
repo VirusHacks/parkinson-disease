@@ -119,6 +119,64 @@ def test_markdown_marks_the_oracle(report):
     assert "| const_mid |" in md
 
 
+def _split_unescaped_pipes(row: str) -> list[str]:
+    """Split a Markdown table row on pipes not escaped by an odd run of backslashes."""
+    parts: list[str] = []
+    start = 0
+    i = 0
+    while i < len(row):
+        if row[i] == "\\":
+            i += 2
+            continue
+        if row[i] == "|":
+            parts.append(row[start:i])
+            start = i + 1
+        i += 1
+    parts.append(row[start:])
+    return parts
+
+
+def test_markdown_escapes_policy_names_without_mutating_report():
+    policy_names = [
+        ("baseline", False, "baseline"),
+        ("demo|variant", False, r"demo\|variant"),
+        (r"path\policy", False, r"path\\policy"),
+        (r"a\|b", False, r"a\\\|b"),
+        ("line1\nline2", False, "line1 line2"),
+        ("win\r\nrow", False, "win row"),
+        ("oracle|priv\nname", True, r"oracle\|priv name (oracle)"),
+    ]
+    summary = {"mean": 0.5, "ci95_low": 0.25, "ci95_high": 0.75, "success_rate": 0.5}
+    raw_names = [name for name, _, _ in policy_names]
+    report = {
+        "config": {"policies": list(raw_names), "tasks": ["easy", "medium"], "seeds": [0, 1]},
+        "results": {
+            name: {"privileged": privileged, "tasks": {"easy": summary, "medium": summary}}
+            for name, privileged, _ in policy_names
+        },
+        "episodes": [{"policy": name} for name in raw_names],
+    }
+
+    md = to_markdown(report)
+    lines = md.splitlines()
+    # Header summary line, blank line, table header, separator, one row per policy.
+    assert len(lines) == 4 + len(policy_names)
+    table_rows = lines[2:]
+    column_counts = [len(_split_unescaped_pipes(row)) for row in table_rows]
+    # Leading/trailing pipes give len(tasks) + 3 segments (Policy + 2 tasks).
+    assert column_counts == [5] * len(table_rows)
+
+    expected_numeric = "0.500 [0.250, 0.750], 50%"
+    for row, (_, _, expected_label) in zip(table_rows[2:], policy_names, strict=True):
+        cells = [cell.strip() for cell in _split_unescaped_pipes(row)[1:-1]]
+        assert cells == [expected_label, expected_numeric, expected_numeric]
+
+    # Raw policy identifiers remain untouched in the report dict (JSON/CSV representation).
+    assert report["config"]["policies"] == raw_names
+    assert list(report["results"]) == raw_names
+    assert [ep["policy"] for ep in report["episodes"]] == raw_names
+
+
 def test_write_report_uses_utf8(tmp_path, monkeypatch):
     policy = "café, 東京"
     report = {"episodes": [{"policy": policy}]}
@@ -417,3 +475,79 @@ def test_cli_rejects_trajectories_that_are_a_hard_link_to_a_report_file(
     assert exc.value.code == 2
     assert "run.csv" in capsys.readouterr().err
     assert report.read_text() == "keep me\n"
+
+
+# ── #585: registry-based task group expansion, deduplication and error handling ──
+
+
+@pytest.mark.parametrize("group", ["public", "expert", "all"])
+def test_expand_tasks_groups_follow_canonical_registry_order(group):
+    canonical = [key for key, task in TASK_REGISTRY.items() if key == task.task_id]
+    expected = {
+        "public": [t for t in canonical if TASK_REGISTRY[t].difficulty != "expert"],
+        "expert": [t for t in canonical if TASK_REGISTRY[t].difficulty == "expert"],
+        "all": canonical,
+    }[group]
+
+    assert expand_tasks([group]) == expected
+    assert expand_tasks([group]) == TASK_GROUPS[group]
+
+
+def test_expand_tasks_deduplicates_groups_and_explicit_ids_in_first_seen_order():
+    first_pub, last_pub = TASK_GROUPS["public"][0], TASK_GROUPS["public"][-1]
+    first_exp = TASK_GROUPS["expert"][0]
+
+    assert expand_tasks([last_pub, "public", first_pub, first_exp, first_exp]) == [
+        last_pub,
+        *(t for t in TASK_GROUPS["public"] if t != last_pub),
+        first_exp,
+    ]
+    assert expand_tasks([first_exp, "public", "expert", last_pub]) == [
+        first_exp,
+        *TASK_GROUPS["public"],
+        *(t for t in TASK_GROUPS["expert"] if t != first_exp),
+    ]
+    assert expand_tasks(["expert", "all", first_exp]) == [
+        *TASK_GROUPS["expert"],
+        *TASK_GROUPS["public"],
+    ]
+
+
+def test_cli_passes_deduplicated_tasks_in_first_seen_order(monkeypatch):
+    from parkinsons_Motor.evaluation import evaluate as evaluate_module
+
+    calls = []
+
+    def record_tasks(policies, tasks, seeds, **kwargs):
+        calls.append(tasks)
+        return {}
+
+    first_pub, last_pub = TASK_GROUPS["public"][0], TASK_GROUPS["public"][-1]
+    first_exp = TASK_GROUPS["expert"][0]
+    monkeypatch.setattr(evaluate_module, "evaluate", record_tasks)
+    monkeypatch.setattr(evaluate_module, "to_markdown", lambda report: "")
+
+    main(["--tasks", last_pub, "public", first_exp, first_pub, first_exp])
+
+    assert calls == [
+        [
+            last_pub,
+            *(t for t in TASK_GROUPS["public"] if t != last_pub),
+            first_exp,
+        ]
+    ]
+
+
+@pytest.mark.parametrize(
+    "task_args",
+    [
+        ["unknown_task_id"],
+        ["public", "unknown_task_id"],
+    ],
+)
+def test_cli_rejects_unknown_task_without_starting_evaluation(capsys, no_evaluation, task_args):
+    with pytest.raises(SystemExit) as exc:
+        main(["--tasks", *task_args])
+
+    assert exc.value.code == 2
+    assert "unknown task 'unknown_task_id'" in capsys.readouterr().err
