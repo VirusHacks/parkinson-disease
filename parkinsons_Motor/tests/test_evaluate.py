@@ -479,9 +479,7 @@ def test_cli_rejects_case_alias_report_path_collision_before_evaluating(
         assert first.read_text() == "keep me\n"
 
 
-def test_cli_rejects_hard_linked_report_paths_before_evaluating(
-    tmp_path, capsys, no_evaluation
-):
+def test_cli_rejects_hard_linked_report_paths_before_evaluating(tmp_path, capsys, no_evaluation):
     json_path = tmp_path / "run.json"
     csv_path = tmp_path / "run.csv"
     json_path.write_text("keep me\n")
