@@ -225,8 +225,10 @@ def test_load_trajectory_rejects_selected_zero_step_episode(tmp_path: Path) -> N
     DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
 
     assert mod.load_trajectory(jsonl_path, 0).episode_id == "non-empty-ep"
-    with pytest.raises(ValueError, match="zero-step-ep.*0 steps"):
+    with pytest.raises(ValueError, match=r"zero-step-ep.*0 steps"):
         mod.load_trajectory(jsonl_path, 1)
+
+
 def test_create_trajectory_figure_prefers_applied_over_requested_amplitude() -> None:
     mod = _load_script_module()
     requested = [2.0, 2.5, 3.0]
