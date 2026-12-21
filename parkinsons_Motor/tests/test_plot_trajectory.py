@@ -249,6 +249,8 @@ def test_main_does_not_swallow_unexpected_errors(
         mod.main(["--trajectory", str(jsonl_path), "--output", str(out_png)])
 
     assert not out_png.exists()
+
+
 def test_create_trajectory_figure_prefers_applied_over_requested_amplitude() -> None:
     mod = _load_script_module()
     requested = [2.0, 2.5, 3.0]
