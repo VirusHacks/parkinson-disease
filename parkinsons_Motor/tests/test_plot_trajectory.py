@@ -217,6 +217,8 @@ def test_missing_matplotlib_cli_reports_actionable_message(
     assert rc == 1
     assert "analysis" in captured.err
     assert "uv sync --extra analysis" in captured.err
+
+
 def test_create_trajectory_figure_prefers_applied_over_requested_amplitude() -> None:
     mod = _load_script_module()
     requested = [2.0, 2.5, 3.0]
