@@ -119,6 +119,64 @@ def test_markdown_marks_the_oracle(report):
     assert "| const_mid |" in md
 
 
+def _split_unescaped_pipes(row: str) -> list[str]:
+    """Split a Markdown table row on pipes not escaped by an odd run of backslashes."""
+    parts: list[str] = []
+    start = 0
+    i = 0
+    while i < len(row):
+        if row[i] == "\\":
+            i += 2
+            continue
+        if row[i] == "|":
+            parts.append(row[start:i])
+            start = i + 1
+        i += 1
+    parts.append(row[start:])
+    return parts
+
+
+def test_markdown_escapes_policy_names_without_mutating_report():
+    policy_names = [
+        ("baseline", False, "baseline"),
+        ("demo|variant", False, r"demo\|variant"),
+        (r"path\policy", False, r"path\\policy"),
+        (r"a\|b", False, r"a\\\|b"),
+        ("line1\nline2", False, "line1 line2"),
+        ("win\r\nrow", False, "win row"),
+        ("oracle|priv\nname", True, r"oracle\|priv name (oracle)"),
+    ]
+    summary = {"mean": 0.5, "ci95_low": 0.25, "ci95_high": 0.75, "success_rate": 0.5}
+    raw_names = [name for name, _, _ in policy_names]
+    report = {
+        "config": {"policies": list(raw_names), "tasks": ["easy", "medium"], "seeds": [0, 1]},
+        "results": {
+            name: {"privileged": privileged, "tasks": {"easy": summary, "medium": summary}}
+            for name, privileged, _ in policy_names
+        },
+        "episodes": [{"policy": name} for name in raw_names],
+    }
+
+    md = to_markdown(report)
+    lines = md.splitlines()
+    # Header summary line, blank line, table header, separator, one row per policy.
+    assert len(lines) == 4 + len(policy_names)
+    table_rows = lines[2:]
+    column_counts = [len(_split_unescaped_pipes(row)) for row in table_rows]
+    # Leading/trailing pipes give len(tasks) + 3 segments (Policy + 2 tasks).
+    assert column_counts == [5] * len(table_rows)
+
+    expected_numeric = "0.500 [0.250, 0.750], 50%"
+    for row, (_, _, expected_label) in zip(table_rows[2:], policy_names, strict=True):
+        cells = [cell.strip() for cell in _split_unescaped_pipes(row)[1:-1]]
+        assert cells == [expected_label, expected_numeric, expected_numeric]
+
+    # Raw policy identifiers remain untouched in the report dict (JSON/CSV representation).
+    assert report["config"]["policies"] == raw_names
+    assert list(report["results"]) == raw_names
+    assert [ep["policy"] for ep in report["episodes"]] == raw_names
+
+
 def test_write_report_uses_utf8(tmp_path, monkeypatch):
     policy = "café, 東京"
     report = {"episodes": [{"policy": policy}]}
@@ -524,3 +582,171 @@ def test_cli_evaluates_each_policy_once(monkeypatch, tmp_path, capsys):
         assert [row["policy"] for row in csv.DictReader(stream)] == ["no_dbs", "const_mid"]
     out = capsys.readouterr().out
     assert out.index("| no_dbs |") < out.index("| const_mid |")
+# ── #579: colliding or overlapping report paths are refused before evaluation ──
+
+
+@pytest.mark.parametrize("out_arg", ["results", "results.json", "nested/run.v1"])
+def test_cli_accepts_ordinary_report_suffixes(tmp_path, monkeypatch, no_evaluation, out_arg):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(_EvaluationStarted):
+        main(["--out", out_arg])
+
+
+@pytest.mark.parametrize("create_file", [False, True])
+def test_cli_rejects_normalized_report_path_collision_before_evaluating(
+    tmp_path, monkeypatch, capsys, no_evaluation, create_file
+):
+    from parkinsons_Motor.evaluation import evaluate as evaluate_module
+
+    monkeypatch.chdir(tmp_path)
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    target = tmp_path / "report.out"
+    alias = sub / ".." / "report.out"
+    if create_file:
+        target.write_text("keep me\n")
+
+    monkeypatch.setattr(evaluate_module, "report_paths", lambda out: (target, alias))
+    with pytest.raises(SystemExit) as exc:
+        main(["--out", "report"])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "colliding report paths" in err
+    assert "report.out" in err
+    if create_file:
+        assert target.read_text() == "keep me\n"
+
+
+@pytest.mark.parametrize("create_file", [False, True])
+def test_cli_rejects_case_alias_report_path_collision_before_evaluating(
+    tmp_path, monkeypatch, capsys, no_evaluation, create_file
+):
+    from parkinsons_Motor.evaluation import evaluate as evaluate_module
+
+    monkeypatch.chdir(tmp_path)
+    first = tmp_path / "Report.out"
+    second = tmp_path / "report.out"
+    if create_file:
+        first.write_text("keep me\n")
+
+    # Ensure case-insensitive normalization is tested deterministically on every OS.
+    monkeypatch.setattr(os.path, "normcase", lambda p: os.fspath(p).lower())
+    monkeypatch.setattr(evaluate_module, "report_paths", lambda out: (first, second))
+    with pytest.raises(SystemExit) as exc:
+        main(["--out", "Report"])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "colliding report paths" in err
+    assert "Report.out" in err and "report.out" in err
+    if create_file:
+        assert first.read_text() == "keep me\n"
+
+
+def test_cli_rejects_hard_linked_report_paths_before_evaluating(tmp_path, capsys, no_evaluation):
+    json_path = tmp_path / "run.json"
+    csv_path = tmp_path / "run.csv"
+    json_path.write_text("keep me\n")
+    try:
+        os.link(json_path, csv_path)
+    except OSError as error:
+        pytest.skip(f"hard links are not available here: {error}")
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--out", str(tmp_path / "run")])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "colliding report paths" in err
+    assert "run.json" in err and "run.csv" in err
+    assert json_path.read_text() == "keep me\n"
+
+
+@pytest.mark.parametrize("suffix", [".json", ".csv"])
+def test_cli_rejects_report_path_that_is_an_existing_directory(
+    tmp_path, capsys, no_evaluation, suffix
+):
+    existing_dir = tmp_path / f"run{suffix}"
+    existing_dir.mkdir()
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--out", str(tmp_path / "run")])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert f"run{suffix}" in err
+    assert "existing directory" in err
+    assert existing_dir.is_dir()
+
+
+# ── #585: registry-based task group expansion, deduplication and error handling ──
+
+
+@pytest.mark.parametrize("group", ["public", "expert", "all"])
+def test_expand_tasks_groups_follow_canonical_registry_order(group):
+    canonical = [key for key, task in TASK_REGISTRY.items() if key == task.task_id]
+    expected = {
+        "public": [t for t in canonical if TASK_REGISTRY[t].difficulty != "expert"],
+        "expert": [t for t in canonical if TASK_REGISTRY[t].difficulty == "expert"],
+        "all": canonical,
+    }[group]
+
+    assert expand_tasks([group]) == expected
+    assert expand_tasks([group]) == TASK_GROUPS[group]
+
+
+def test_expand_tasks_deduplicates_groups_and_explicit_ids_in_first_seen_order():
+    first_pub, last_pub = TASK_GROUPS["public"][0], TASK_GROUPS["public"][-1]
+    first_exp = TASK_GROUPS["expert"][0]
+
+    assert expand_tasks([last_pub, "public", first_pub, first_exp, first_exp]) == [
+        last_pub,
+        *(t for t in TASK_GROUPS["public"] if t != last_pub),
+        first_exp,
+    ]
+    assert expand_tasks([first_exp, "public", "expert", last_pub]) == [
+        first_exp,
+        *TASK_GROUPS["public"],
+        *(t for t in TASK_GROUPS["expert"] if t != first_exp),
+    ]
+    assert expand_tasks(["expert", "all", first_exp]) == [
+        *TASK_GROUPS["expert"],
+        *TASK_GROUPS["public"],
+    ]
+
+
+def test_cli_passes_deduplicated_tasks_in_first_seen_order(monkeypatch):
+    from parkinsons_Motor.evaluation import evaluate as evaluate_module
+
+    calls = []
+
+    def record_tasks(policies, tasks, seeds, **kwargs):
+        calls.append(tasks)
+        return {}
+
+    first_pub, last_pub = TASK_GROUPS["public"][0], TASK_GROUPS["public"][-1]
+    first_exp = TASK_GROUPS["expert"][0]
+    monkeypatch.setattr(evaluate_module, "evaluate", record_tasks)
+    monkeypatch.setattr(evaluate_module, "to_markdown", lambda report: "")
+
+    main(["--tasks", last_pub, "public", first_exp, first_pub, first_exp])
+
+    assert calls == [
+        [
+            last_pub,
+            *(t for t in TASK_GROUPS["public"] if t != last_pub),
+            first_exp,
+        ]
+    ]
+
+
+@pytest.mark.parametrize(
+    "task_args",
+    [
+        ["unknown_task_id"],
+        ["public", "unknown_task_id"],
+    ],
+)
+def test_cli_rejects_unknown_task_without_starting_evaluation(capsys, no_evaluation, task_args):
+    with pytest.raises(SystemExit) as exc:
+        main(["--tasks", *task_args])
+
+    assert exc.value.code == 2
+    assert "unknown task 'unknown_task_id'" in capsys.readouterr().err
