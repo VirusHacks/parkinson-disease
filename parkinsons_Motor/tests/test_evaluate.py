@@ -582,6 +582,8 @@ def test_cli_evaluates_each_policy_once(monkeypatch, tmp_path, capsys):
         assert [row["policy"] for row in csv.DictReader(stream)] == ["no_dbs", "const_mid"]
     out = capsys.readouterr().out
     assert out.index("| no_dbs |") < out.index("| const_mid |")
+
+
 # ── #579: colliding or overlapping report paths are refused before evaluation ──
 
 
