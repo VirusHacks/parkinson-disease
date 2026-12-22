@@ -592,7 +592,9 @@ def test_dataset_filters_and_original_order_preserved(synthetic_dataset):
     assert synthetic_dataset.filter_by_task("nonexistent").trajectories == []
     assert synthetic_dataset.filter_by_policy("unknown").trajectories == []
 
-    chained_match = synthetic_dataset.filter_successful().filter_by_task("hard").filter_by_policy("llm")
+    chained_match = (
+        synthetic_dataset.filter_successful().filter_by_task("hard").filter_by_policy("llm")
+    )
     assert [t.episode_id for t in chained_match] == ["ep-hard-llm"]
 
     chained_empty = synthetic_dataset.filter_successful().filter_by_task("easy")
