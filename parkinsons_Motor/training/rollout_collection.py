@@ -203,8 +203,7 @@ def collect_trajectories(
         raise ValueError("tasks must be non-empty.")
     if policy not in SUPPORTED_POLICIES:
         raise ValueError(
-            f"Unknown policy: {policy!r}. "
-            f"Supported policies: {', '.join(SUPPORTED_POLICIES)}."
+            f"Unknown policy: {policy!r}. Supported policies: {', '.join(SUPPORTED_POLICIES)}."
         )
     max_steps_per_task = dict(max_steps_per_task) if max_steps_per_task is not None else {}
     for task_id, cap in max_steps_per_task.items():
