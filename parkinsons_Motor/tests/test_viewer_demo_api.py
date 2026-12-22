@@ -101,10 +101,7 @@ class _RequestStub:
 
     async def is_disconnected(self) -> bool:
         self.calls += 1
-        return (
-            self._disconnected_after is not None
-            and self.calls > self._disconnected_after
-        )
+        return self._disconnected_after is not None and self.calls > self._disconnected_after
 
 
 def _clear_llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -223,4 +220,3 @@ def test_stream_cleanup_on_generator_failure(monkeypatch: pytest.MonkeyPatch) ->
         assert closed.is_set()
     finally:
         server_app._demo_sessions.remove(session.session_id)
-
