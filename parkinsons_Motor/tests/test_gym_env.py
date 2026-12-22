@@ -662,4 +662,3 @@ def test_render_terminal_reward_matches_step_return_and_clears_on_task_switch(re
         )
     finally:
         env.close()
-
