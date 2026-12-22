@@ -115,10 +115,7 @@ def test_nocturnal_schedule_overrides_boundaries(
         (25, {"amplitude_ceiling_abs_ma": 0.60}),
         (
             26,
-            {
-                "amplitude_ceiling_abs_ma": 0.60
-                + (1.0 - 0.60) * ((0.26 - 0.25) / 0.15)
-            },
+            {"amplitude_ceiling_abs_ma": 0.60 + (1.0 - 0.60) * ((0.26 - 0.25) / 0.15)},
         ),
         # Boundary at progress = 0.40 (linear ramp -> no override).
         # Current behavior: the ramp targets a fixed 1.0 mA ceiling through
@@ -126,10 +123,7 @@ def test_nocturnal_schedule_overrides_boundaries(
         # whenever the task's max amplitude differs from 1.0 mA).
         (
             39,
-            {
-                "amplitude_ceiling_abs_ma": 0.60
-                + (1.0 - 0.60) * ((0.39 - 0.25) / 0.15)
-            },
+            {"amplitude_ceiling_abs_ma": 0.60 + (1.0 - 0.60) * ((0.39 - 0.25) / 0.15)},
         ),
         (40, {}),
         (41, {}),
