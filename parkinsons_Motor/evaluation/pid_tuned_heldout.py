@@ -173,7 +173,7 @@ def evaluate_heldout_profiles(
                 for seed in seeds
             ]
             episodes.extend(runs)
-            summary = summarize_scores(r.score for r in runs)
+            summary: dict[str, Any] = summarize_scores(r.score for r in runs)
             summary["successes"] = sum(int(r.success) for r in runs)
             summary["success_rate"] = summary["successes"] / len(runs) if runs else 0.0
             summary["threshold"] = threshold
