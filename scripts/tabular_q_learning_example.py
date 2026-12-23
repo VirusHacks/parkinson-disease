@@ -85,7 +85,7 @@ class QLearningConfig:
     epsilon_end: float = 0.05
     rng_seed: int = 42
     train_seeds: tuple[int, ...] = tuple(range(1000, 1300))
-    eval_seeds: tuple[int, ...] = tuple(range(0, 10))
+    eval_seeds: tuple[int, ...] = tuple(range(10))
 
 
 @dataclass(frozen=True)
@@ -191,7 +191,9 @@ def train_q_learning(config: QLearningConfig) -> np.ndarray:
 
                 best_next = 0.0 if done else float(np.max(q_table[next_state]))
                 td_target = float(reward) + config.gamma * best_next
-                q_table[state, action_idx] += config.alpha * (td_target - q_table[state, action_idx])
+                q_table[state, action_idx] += config.alpha * (
+                    td_target - q_table[state, action_idx]
+                )
 
                 obs = next_obs
                 state = next_state
@@ -350,7 +352,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--eval-seeds",
         type=parse_seed_range,
-        default=tuple(range(0, 10)),
+        default=tuple(range(10)),
         help="Held-out evaluation seeds, e.g. 0-9 (default: leaderboard seeds)",
     )
     parser.add_argument("--alpha", type=float, default=0.15, help="Learning rate")

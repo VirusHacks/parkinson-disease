@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("gymnasium")
 
-from parkinsons_Motor.gym_env import ACTION_HIGH, ACTION_LOW, OBS_FIELDS  # noqa: E402
+from parkinsons_Motor.gym_env import ACTION_HIGH, ACTION_LOW, OBS_FIELDS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "tabular_q_learning_example.py"
