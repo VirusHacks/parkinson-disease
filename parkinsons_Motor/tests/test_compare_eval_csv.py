@@ -316,6 +316,45 @@ def test_main_handles_quoting_unicode_multiline_and_reordered_rows(
     ]
 
 
+def test_main_output_is_stable_when_rows_are_shuffled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before_rows = [
+        "pi_a,easy,p1,0,0.25",
+        "pi_b,hard,p2,1,1.50",
+        "pi_c,medium,p3,2,0.75",
+    ]
+    after_rows = [
+        "pi_c,medium,p3,2,0.85",
+        "pi_a,easy,p1,0,0.35",
+        "pi_b,hard,p2,1,1.60",
+    ]
+    before = _write_csv(tmp_path / "before.csv", "\n".join([HEADER, *before_rows]))
+    after = _write_csv(tmp_path / "after.csv", "\n".join([HEADER, *after_rows]))
+    monkeypatch.setattr(sys, "argv", ["compare_eval_csv.py", str(before), str(after)])
+    compare_eval_csv.main()
+    ordered = capsys.readouterr().out
+
+    shuffled_before = _write_csv(
+        tmp_path / "before_shuffled.csv", "\n".join([HEADER, *reversed(before_rows)])
+    )
+    shuffled_after = _write_csv(
+        tmp_path / "after_shuffled.csv", "\n".join([HEADER, *reversed(after_rows)])
+    )
+    monkeypatch.setattr(
+        sys, "argv", ["compare_eval_csv.py", str(shuffled_before), str(shuffled_after)]
+    )
+    compare_eval_csv.main()
+    shuffled = capsys.readouterr().out
+
+    assert shuffled == ordered
+    assert [row["policy"] for row in csv.DictReader(io.StringIO(shuffled))] == [
+        "pi_a",
+        "pi_b",
+        "pi_c",
+    ]
+
+
 @pytest.mark.parametrize("argv", [["compare_eval_csv.py"], ["compare_eval_csv.py", "only_one.csv"]])
 def test_main_missing_cli_args_exits(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], argv: list[str]
@@ -394,3 +433,54 @@ def test_main_validation_errors_exit_with_error(
     assert captured.out == ""
     assert expected_err in captured.err
     assert "Traceback" not in captured.err
+
+
+def test_main_reports_when_no_observations_are_paired(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = _write_csv(tmp_path / "before.csv", f"{HEADER}\npi_a,easy,p1,0,0.20\n")
+    after = _write_csv(tmp_path / "after.csv", f"{HEADER}\npi_a,easy,p1,1,0.30\n")
+    monkeypatch.setattr(sys, "argv", ["compare_eval_csv.py", str(before), str(after)])
+
+    compare_eval_csv.main()
+
+    captured = capsys.readouterr()
+    assert "no paired observations" in captured.err
+    rows = list(csv.DictReader(io.StringIO(captured.out)))
+    assert [row["status"] for row in rows] == ["before_only", "after_only"]
+    assert all(row["score_after_minus_before"] == "" for row in rows)
+
+
+def test_main_only_changed_omits_unchanged_matched_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    before = _write_csv(
+        tmp_path / "before.csv",
+        f"{HEADER}\npi_a,easy,p1,0,0.20\npi_b,easy,p1,0,0.50\npi_before,easy,p1,0,0.10\n",
+    )
+    after = _write_csv(
+        tmp_path / "after.csv",
+        f"{HEADER}\npi_a,easy,p1,0,0.20\npi_b,easy,p1,0,0.70\npi_after,easy,p1,0,0.30\n",
+    )
+
+    monkeypatch.setattr(sys, "argv", ["compare_eval_csv.py", str(before), str(after)])
+    compare_eval_csv.main()
+    default_rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
+    assert [(row["policy"], row["status"]) for row in default_rows] == [
+        ("pi_a", "matched"),
+        ("pi_after", "after_only"),
+        ("pi_b", "matched"),
+        ("pi_before", "before_only"),
+    ]
+
+    monkeypatch.setattr(
+        sys, "argv", ["compare_eval_csv.py", "--only-changed", str(before), str(after)]
+    )
+    compare_eval_csv.main()
+    changed_rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
+    assert [(row["policy"], row["status"]) for row in changed_rows] == [
+        ("pi_after", "after_only"),
+        ("pi_b", "matched"),
+        ("pi_before", "before_only"),
+    ]
+    assert changed_rows[1]["score_after_minus_before"] == "0.20"

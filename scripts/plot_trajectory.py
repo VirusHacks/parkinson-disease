@@ -10,6 +10,7 @@ figure only to that temporary directory so the repository stays clean.
 Usage (from ``parkinsons_Motor/``):
   uv run --extra analysis python ../scripts/plot_trajectory.py
   uv run --extra analysis python ../scripts/plot_trajectory.py --trajectory path/to/eval.jsonl --output /tmp/traj.png
+  uv run --extra analysis python ../scripts/plot_trajectory.py --trajectory path/to/eval.jsonl --task hard --output /tmp/traj.png
 """
 
 from __future__ import annotations
@@ -81,21 +82,75 @@ def build_synthetic_trajectory(n_steps: int = 24) -> DBSTrajectory:
     return traj
 
 
-def load_trajectory(jsonl_path: Path, index: int = 0) -> DBSTrajectory:
-    """Load one trajectory by 0-based index from a JSONL file."""
+def load_trajectory(
+    jsonl_path: Path,
+    index: int | None = None,
+    task: str | None = None,
+    episode_id: str | None = None,
+) -> DBSTrajectory:
+    """Load one trajectory by 0-based index from a JSONL file.
+
+    ``task`` and ``episode_id`` filter the episodes before ``index`` selects
+    one. When an ``episode_id`` repeats, ``index`` is required so the choice
+    is explicit; a unique ID needs no index.
+    """
     from parkinsons_Motor.training.trajectory import DBSTrajectoryDataset
 
     dataset = DBSTrajectoryDataset.load_jsonl(jsonl_path)
     if len(dataset) == 0:
         raise ValueError(f"No trajectories found in {jsonl_path}")
-    if not (0 <= index < len(dataset)):
+    selected = list(dataset)
+    if task is not None:
+        selected = [traj for traj in selected if traj.task_id == task]
+        if not selected:
+            available = ", ".join(sorted({traj.task_id for traj in dataset}))
+            raise ValueError(
+                f"No trajectories with task {task!r} in {jsonl_path} (available: {available})"
+            )
+    if episode_id is not None:
+        matches = [traj for traj in selected if traj.episode_id == episode_id]
+        if not matches:
+            available = ", ".join(sorted({traj.episode_id for traj in dataset}))
+            raise ValueError(
+                f"No trajectories with episode_id {episode_id!r} in {jsonl_path} "
+                f"(available: {available})"
+            )
+        if len(matches) > 1 and index is None:
+            raise ValueError(
+                f"episode_id {episode_id!r} appears {len(matches)} times in {jsonl_path}; "
+                "pass --index to choose one"
+            )
+        selected = matches
+    if index is None:
+        index = 0
+    if not (0 <= index < len(selected)):
+        scope = ""
+        if task is not None:
+            scope += f" matching task {task!r}"
+        if episode_id is not None:
+            scope += f" matching episode_id {episode_id!r}"
         raise IndexError(
-            f"Trajectory index {index} out of range for {jsonl_path} (contains {len(dataset)})"
+            f"Trajectory index {index} out of range for {jsonl_path} "
+            f"(contains {len(selected)}{scope})"
         )
-    traj = dataset[index]
+    traj = selected[index]
     if len(traj.steps) == 0:
         raise ValueError(f"Trajectory {traj.episode_id!r} in {jsonl_path} has 0 steps")
     return traj
+
+
+def format_summary(traj: DBSTrajectory, source: str) -> str:
+    """Text-only summary of one trajectory. Imports nothing optional."""
+    seed = "unknown" if traj.seed is None else str(traj.seed)
+    return "\n".join(
+        [
+            f"Trajectory summary ({source})",
+            f"  Episode: {traj.episode_id}",
+            f"  Task:    {traj.task_id}",
+            f"  Seed:    {seed}",
+            f"  Steps:   {traj.n_steps}",
+        ]
+    )
 
 
 def create_trajectory_figure(traj: DBSTrajectory, *, synthetic: bool = False) -> Figure:
@@ -183,14 +238,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--index",
         type=int,
-        default=0,
+        default=None,
         help="0-based episode index to plot from the JSONL file (default: 0).",
+    )
+    parser.add_argument(
+        "--task",
+        default=None,
+        help="Only consider episodes with this task id before applying --index.",
+    )
+    parser.add_argument(
+        "--episode-id",
+        default=None,
+        help="Select an episode by its episode_id; pass --index if the ID repeats.",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=None,
         help="Output PNG path. Uses a temporary directory if omitted.",
+    )
+    parser.add_argument(
+        "--summary",
+        action="store_true",
+        help=(
+            "Print a text summary of the selected trajectory instead of writing a PNG. "
+            "Needs no plotting dependencies."
+        ),
     )
     args = parser.parse_args(argv)
 
@@ -206,10 +279,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             jsonl_path = args.trajectory
 
         try:
-            traj = load_trajectory(jsonl_path, index=args.index)
+            traj = load_trajectory(
+                jsonl_path, index=args.index, task=args.task, episode_id=args.episode_id
+            )
         except (FileNotFoundError, IndexError, ValueError) as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 1
+        if args.summary:
+            source = (
+                str(args.trajectory) if args.trajectory is not None else "synthetic demo episode"
+            )
+            print(format_summary(traj, source))
+            return 0
         out_path = args.output if args.output is not None else tmp_path / "trajectory_plot.png"
         try:
             saved = plot_trajectory(traj, out_path, synthetic=is_synthetic)

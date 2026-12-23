@@ -35,10 +35,11 @@ def _tiny_trajectory(
     seed: int = 0,
     beta_base: float = 0.8,
     amp_base: float = 0.5,
+    task_id: str = "easy",
 ) -> DBSTrajectory:
     traj = DBSTrajectory(
         episode_id=episode_id,
-        task_id="easy",
+        task_id=task_id,
         seed=seed,
         policy="synthetic_test",
         metadata={"synthetic": True},
@@ -261,6 +262,77 @@ def test_main_does_not_swallow_unexpected_errors(
     assert not out_png.exists()
 
 
+def test_summary_mode_prints_episode_facts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mod = _load_script_module()
+    jsonl_path = tmp_path / "summary.jsonl"
+    out_png = tmp_path / "never_written.png"
+    DBSTrajectoryDataset([_tiny_trajectory(n_steps=5, episode_id="summary-ep", seed=7)]).save_jsonl(
+        jsonl_path
+    )
+
+    rc = mod.main(["--trajectory", str(jsonl_path), "--summary", "--output", str(out_png)])
+
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert captured.err == ""
+    assert "summary-ep" in captured.out
+    assert "easy" in captured.out
+    assert "Seed:    7" in captured.out
+    assert "Steps:   5" in captured.out
+    assert str(jsonl_path) in captured.out
+    assert not out_png.exists()
+
+
+def test_summary_mode_works_without_matplotlib(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mod = _load_script_module()
+    jsonl_path = tmp_path / "summary.jsonl"
+    DBSTrajectoryDataset([_tiny_trajectory(n_steps=3, episode_id="no-mpl-ep")]).save_jsonl(
+        jsonl_path
+    )
+    real_import = builtins.__import__
+
+    def _block_matplotlib(name: str, *args, **kwargs):
+        if name == "matplotlib" or name.startswith("matplotlib."):
+            raise ModuleNotFoundError("No module named 'matplotlib'", name="matplotlib")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", _block_matplotlib)
+
+    rc = mod.main(["--trajectory", str(jsonl_path), "--summary"])
+
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "no-mpl-ep" in captured.out
+    assert "analysis" not in captured.err
+
+
+def test_summary_mode_covers_the_synthetic_demo(capsys: pytest.CaptureFixture[str]) -> None:
+    mod = _load_script_module()
+
+    rc = mod.main(["--summary"])
+
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "synthetic demo episode" in captured.out
+    assert "synthetic-demo-0" in captured.out
+
+
+def test_format_summary_reports_an_unknown_seed() -> None:
+    mod = _load_script_module()
+    traj = _tiny_trajectory(n_steps=2, episode_id="seeded-by-none")
+    traj.seed = None
+
+    text = mod.format_summary(traj, "episode.jsonl")
+
+    assert "Episode: seeded-by-none" in text
+    assert "Seed:    unknown" in text
+    assert "Steps:   2" in text
+
+
 def test_help_succeeds_without_site_packages() -> None:
     proc = subprocess.run(
         [sys.executable, "-S", str(SCRIPT_PATH), "--help"],
@@ -379,6 +451,66 @@ def test_load_trajectory_rejects_selected_zero_step_episode(tmp_path: Path) -> N
     assert mod.load_trajectory(jsonl_path, 0).episode_id == "non-empty-ep"
     with pytest.raises(ValueError, match=r"zero-step-ep.*0 steps"):
         mod.load_trajectory(jsonl_path, 1)
+
+
+def test_load_trajectory_filters_by_task(tmp_path: Path) -> None:
+    mod = _load_script_module()
+    episodes = [
+        _tiny_trajectory(n_steps=2, episode_id="ep-easy", task_id="easy"),
+        _tiny_trajectory(n_steps=2, episode_id="ep-hard-0", task_id="hard"),
+        _tiny_trajectory(n_steps=2, episode_id="ep-hard-1", task_id="hard"),
+    ]
+    jsonl_path = tmp_path / "mixed_tasks.jsonl"
+    DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
+
+    assert mod.load_trajectory(jsonl_path, 0, task="hard").episode_id == "ep-hard-0"
+    assert mod.load_trajectory(jsonl_path, 1, task="hard").episode_id == "ep-hard-1"
+    with pytest.raises(IndexError, match=r"contains 2 matching task 'hard'"):
+        mod.load_trajectory(jsonl_path, 2, task="hard")
+
+
+def test_load_trajectory_rejects_an_absent_task(tmp_path: Path) -> None:
+    mod = _load_script_module()
+    episodes = [
+        _tiny_trajectory(n_steps=2, episode_id="ep-easy", task_id="easy"),
+        _tiny_trajectory(n_steps=2, episode_id="ep-hard", task_id="hard"),
+    ]
+    jsonl_path = tmp_path / "mixed_tasks.jsonl"
+    DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
+
+    with pytest.raises(
+        ValueError, match=r"No trajectories with task 'absent'.*available: easy, hard"
+    ):
+        mod.load_trajectory(jsonl_path, 0, task="absent")
+
+
+def test_plot_trajectory_cli_selects_a_task(tmp_path: Path) -> None:
+    mod = _load_script_module()
+    episodes = [
+        _tiny_trajectory(n_steps=2, episode_id="ep-easy", task_id="easy"),
+        _tiny_trajectory(n_steps=2, episode_id="ep-hard", task_id="hard"),
+    ]
+    jsonl_path = tmp_path / "mixed_tasks.jsonl"
+    DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
+    out_png = tmp_path / "hard.png"
+
+    rc = mod.main(["--trajectory", str(jsonl_path), "--task", "hard", "--output", str(out_png)])
+
+    assert rc == 0
+    assert out_png.is_file()
+
+
+def test_plot_trajectory_cli_reports_an_absent_task(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mod = _load_script_module()
+    jsonl_path = tmp_path / "episode.jsonl"
+    DBSTrajectoryDataset([_tiny_trajectory(task_id="easy")]).save_jsonl(jsonl_path)
+
+    rc = mod.main(["--trajectory", str(jsonl_path), "--task", "absent"])
+
+    assert rc == 1
+    assert "No trajectories with task 'absent'" in capsys.readouterr().err
 
 
 def test_create_trajectory_figure_prefers_applied_over_requested_amplitude() -> None:
@@ -535,3 +667,75 @@ def test_create_trajectory_figure_aligns_beta_tremor_and_step_indices() -> None:
         assert list(dbs_line.get_ydata()) == expected_applied
     finally:
         plt.close(fig)
+
+
+def test_load_trajectory_selects_a_unique_episode_id(tmp_path: Path) -> None:
+    mod = _load_script_module()
+    episodes = [
+        _tiny_trajectory(n_steps=2, episode_id="ep-a", seed=1),
+        _tiny_trajectory(n_steps=2, episode_id="ep-b", seed=2),
+    ]
+    jsonl_path = tmp_path / "episodes.jsonl"
+    DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
+
+    assert mod.load_trajectory(jsonl_path, episode_id="ep-b").seed == 2
+
+
+def test_load_trajectory_rejects_an_absent_episode_id(tmp_path: Path) -> None:
+    mod = _load_script_module()
+    episodes = [
+        _tiny_trajectory(n_steps=2, episode_id="ep-a"),
+        _tiny_trajectory(n_steps=2, episode_id="ep-b"),
+    ]
+    jsonl_path = tmp_path / "episodes.jsonl"
+    DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
+
+    with pytest.raises(
+        ValueError, match=r"No trajectories with episode_id 'absent'.*available: ep-a, ep-b"
+    ):
+        mod.load_trajectory(jsonl_path, episode_id="absent")
+
+
+def test_load_trajectory_requires_an_index_for_duplicate_episode_ids(tmp_path: Path) -> None:
+    mod = _load_script_module()
+    episodes = [
+        _tiny_trajectory(n_steps=2, episode_id="dup", seed=1),
+        _tiny_trajectory(n_steps=2, episode_id="dup", seed=2),
+    ]
+    jsonl_path = tmp_path / "duplicate_ids.jsonl"
+    DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
+
+    with pytest.raises(ValueError, match=r"episode_id 'dup' appears 2 times.*pass --index"):
+        mod.load_trajectory(jsonl_path, episode_id="dup")
+    assert mod.load_trajectory(jsonl_path, index=1, episode_id="dup").seed == 2
+
+
+def test_plot_trajectory_cli_selects_an_episode_id(tmp_path: Path) -> None:
+    mod = _load_script_module()
+    episodes = [
+        _tiny_trajectory(n_steps=2, episode_id="ep-a"),
+        _tiny_trajectory(n_steps=2, episode_id="ep-b"),
+    ]
+    jsonl_path = tmp_path / "episodes.jsonl"
+    DBSTrajectoryDataset(episodes).save_jsonl(jsonl_path)
+    out_png = tmp_path / "ep-b.png"
+
+    rc = mod.main(
+        ["--trajectory", str(jsonl_path), "--episode-id", "ep-b", "--output", str(out_png)]
+    )
+
+    assert rc == 0
+    assert out_png.is_file()
+
+
+def test_plot_trajectory_cli_reports_an_absent_episode_id(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mod = _load_script_module()
+    jsonl_path = tmp_path / "episode.jsonl"
+    DBSTrajectoryDataset([_tiny_trajectory(episode_id="ep-a")]).save_jsonl(jsonl_path)
+
+    rc = mod.main(["--trajectory", str(jsonl_path), "--episode-id", "absent"])
+
+    assert rc == 1
+    assert "No trajectories with episode_id 'absent'" in capsys.readouterr().err

@@ -46,6 +46,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
+    parser.add_argument(
+        "--only-changed",
+        action="store_true",
+        help="Omit matched rows whose score did not change.",
+    )
     args = parser.parse_args()
     try:
         before = read_scores(args.before)
@@ -55,13 +60,21 @@ def main() -> None:
 
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow((*KEY_FIELDS, "status", "score_after_minus_before"))
+    if before and after and not before.keys() & after.keys():
+        print(
+            "no paired observations: no (policy, task, patient, seed) key appears in both files",
+            file=sys.stderr,
+        )
     for key in sorted(before.keys() | after.keys()):
         if key not in after:
             writer.writerow((*key, "before_only", ""))
         elif key not in before:
             writer.writerow((*key, "after_only", ""))
         else:
-            writer.writerow((*key, "matched", after[key] - before[key]))
+            delta = after[key] - before[key]
+            if args.only_changed and delta == 0:
+                continue
+            writer.writerow((*key, "matched", delta))
 
 
 if __name__ == "__main__":

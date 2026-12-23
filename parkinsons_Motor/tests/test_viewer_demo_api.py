@@ -55,8 +55,35 @@ def test_finished_session_is_removed(client) -> None:
 
 
 def test_unknown_session(client) -> None:
-    assert client.post("/viewer/api/demo/stop/nope").json() == {"stopped": False}
+    response = client.post("/viewer/api/demo/stop/nope")
+    assert response.status_code == 200
+    assert response.json() == {"stopped": False}
     assert read_events(client, "nope") == [("error", {"message": "unknown session"})]
+
+
+def test_repeated_stop_returns_the_same_body(client) -> None:
+    session_id = client.post(
+        "/viewer/api/demo/start", json={"step_delay_ms": 0, "max_steps": 1}
+    ).json()["session_id"]
+
+    first = client.post(f"/viewer/api/demo/stop/{session_id}")
+    second = client.post(f"/viewer/api/demo/stop/{session_id}")
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json() == {"stopped": True}
+    assert second.json() == {"stopped": True}
+
+
+def test_stop_after_the_stream_finished_reports_no_session(client) -> None:
+    session_id = client.post(
+        "/viewer/api/demo/start", json={"step_delay_ms": 0, "max_steps": 1}
+    ).json()["session_id"]
+    read_events(client, session_id)
+
+    response = client.post(f"/viewer/api/demo/stop/{session_id}")
+    assert response.status_code == 200
+    assert response.json() == {"stopped": False}
 
 
 @pytest.mark.parametrize(
@@ -145,6 +172,52 @@ def test_stream_cleanup_on_client_disconnect(monkeypatch: pytest.MonkeyPatch) ->
         assert "event: reset" in chunks[0]
         assert session.events_sent == 1
         assert request.calls == 2
+    finally:
+        server_app._demo_sessions.remove(session.session_id)
+
+
+def test_stream_cleanup_when_consumer_task_is_cancelled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_llm_env(monkeypatch)
+    closed = asyncio.Event()
+    release = asyncio.Event()
+
+    async def controlled_stream(_config: DemoConfig):
+        try:
+            yield {"type": "reset", "step": 0}
+            # Keep the generator suspended inside __anext__ so cancelling the
+            # consumer is delivered here, not after the stream has finished.
+            await release.wait()
+            yield {"type": "step", "step": 1}
+        finally:
+            closed.set()
+
+    monkeypatch.setattr(server_app, "stream_demo_episode", controlled_stream)
+    session = server_app._demo_sessions.create(
+        DemoConfig(task_id="easy", step_delay_ms=0, max_steps=2)
+    )
+    request = _RequestStub()
+
+    async def run() -> None:
+        response = await server_app.stream_viewer_demo(session.session_id, request)
+        first = asyncio.Event()
+
+        async def consume() -> None:
+            async for _ in response.body_iterator:
+                first.set()
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(first.wait(), timeout=1.0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert closed.is_set()
+        assert session.session_id not in server_app._demo_sessions.sessions
+
+    try:
+        asyncio.run(asyncio.wait_for(run(), timeout=2.0))
     finally:
         server_app._demo_sessions.remove(session.session_id)
 
