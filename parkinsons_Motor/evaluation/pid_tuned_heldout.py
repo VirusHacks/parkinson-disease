@@ -305,7 +305,8 @@ def to_markdown(report: dict[str, Any]) -> str:
 
     if report["comparisons"]:
         ref_keys = [
-            key for key in ("vs_pid", "vs_safety_aware", "vs_heuristic", "vs_const_mid", "vs_no_dbs")
+            key
+            for key in ("vs_pid", "vs_safety_aware", "vs_heuristic", "vs_const_mid", "vs_no_dbs")
             if any(key in row for row in report["comparisons"].values())
         ]
         headers = [k.replace("vs_", "`pid_tuned - ") + "`" for k in ref_keys]
@@ -320,9 +321,7 @@ def to_markdown(report: dict[str, Any]) -> str:
         for profile_id in profiles:
             split_label = "held-out" if profile_id in ev["heldout_profiles"] else "in-search"
             tuned_s = report["results"]["pid_tuned"]["profiles"][profile_id]
-            deltas = " | ".join(
-                f"{report['comparisons'][profile_id][k]:+.3f}" for k in ref_keys
-            )
+            deltas = " | ".join(f"{report['comparisons'][profile_id][k]:+.3f}" for k in ref_keys)
             lines.append(
                 f"| `{profile_id}` | {split_label} | {tuned_s['n']} | "
                 f"{tuned_s['mean']:.3f} | {deltas} |"
