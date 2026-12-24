@@ -317,10 +317,19 @@ def test_cli_rejects_an_unknown_task(capsys):
     assert "unknown task 'no_such_task'" in capsys.readouterr().err
 
 
-def test_help_lists_only_canonical_task_ids(capsys):
-    with pytest.raises(SystemExit):
+def test_help_lists_public_options_and_canonical_task_ids(capsys, monkeypatch):
+    from parkinsons_Motor.evaluation import evaluate as evaluate_module
+
+    def no_evaluation(*args, **kwargs):
+        pytest.fail("--help must not start an evaluation")
+
+    monkeypatch.setattr(evaluate_module, "evaluate", no_evaluation)
+    with pytest.raises(SystemExit) as exc:
         main(["--help"])
+    assert exc.value.code == 0
     out = capsys.readouterr().out
+    for option in ("--tasks", "--policies", "--out"):
+        assert option in out.split()
     assert "fragile_patient" in out and "public" in out
     assert "beta_suppression" not in out and "full_episode" not in out
 
