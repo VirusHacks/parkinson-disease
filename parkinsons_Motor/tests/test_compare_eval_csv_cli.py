@@ -20,6 +20,23 @@ def compare(tmp_path: Path, before: str, after: str) -> subprocess.CompletedProc
     )
 
 
+def test_pairs_plain_utf8_with_bom_prefixed_export(tmp_path: Path) -> None:
+    before, after = tmp_path / "before.csv", tmp_path / "after.csv"
+    before.write_text(HEADER + ROW, encoding="utf-8")
+    after.write_text(HEADER + ROW.replace("0.58", "0.61"), encoding="utf-8-sig")
+
+    result = subprocess.run(
+        [sys.executable, "-S", str(SCRIPT), before, after],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    assert result.stdout.splitlines()[1:] == ["a,easy,p0,2,matched,0.03"]
+
+
 def test_pairs_by_key_not_position(tmp_path: Path) -> None:
     other = ROW.replace(",2,", ",10,")
     result = compare(
