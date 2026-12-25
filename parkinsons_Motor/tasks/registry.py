@@ -25,8 +25,7 @@ def build_registry(entries: Iterable[tuple[str, DBSTask]]) -> dict[str, DBSTask]
     for task_id, task in entries:
         if task_id in registry:
             raise ValueError(
-                f"Duplicate task_id {task_id!r} in task registry. "
-                "Task IDs must be unique."
+                f"Duplicate task_id {task_id!r} in task registry. Task IDs must be unique."
             )
         registry[task_id] = task
     return registry
