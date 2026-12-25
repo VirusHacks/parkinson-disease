@@ -51,3 +51,11 @@ def test_default_task_is_hard() -> None:
 def test_unknown_task_raises_a_helpful_error() -> None:
     with pytest.raises(ValueError, match="Available"):
         get_task("not_a_task")
+
+
+def test_build_registry_rejects_duplicate_task_ids() -> None:
+    from parkinsons_Motor.tasks.registry import build_registry
+
+    task = get_task("easy")
+    with pytest.raises(ValueError, match="Duplicate task_id 'easy'"):
+        build_registry((("easy", task), ("easy", task)))
