@@ -167,3 +167,14 @@ print(f"beta_arv: {loaded.steps[0].observation['beta_arv']}")
 That changes published numbers. Follow "Changes that affect results" in
 [CONTRIBUTING.md](../CONTRIBUTING.md): give before-and-after scores, regenerate the golden
 scores and the leaderboard, and note it in the CHANGELOG.
+
+
+## Common task registry errors
+
+Registry IDs must be unique. Registering the same ID twice raises a `ValueError` naming the duplicate ID, so choose a new ID or remove the older entry instead of relying on one entry to replace another. Legacy aliases count as IDs for this check.
+
+A task also needs every required `DBSTask` field. Leaving out metadata such as `task_id`, `name`, `description` or `difficulty`, or leaving out a required numeric setting, fails when the task is constructed because those fields have no defaults. The optional fields are `patient_profile_ids`, `target_output_range`, `event_profile`, `sensor_noise_std` and `schedule_id`.
+
+Invalid configuration is usually reported at lookup or reset time rather than when the registry module loads. An unknown task ID passed to `get_task` raises a `ValueError` listing the available IDs. Check that the ID matches the registry key exactly, and check profile, event and schedule IDs against the values defined in their own modules before resetting an episode.
+
+The focused registry checks live in `parkinsons_Motor/tests/test_task_registry.py`. Run that file first when a new task fails to register, then run the wider suite before opening a pull request.
