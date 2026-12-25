@@ -69,6 +69,34 @@ def test_summarize_csv_groups_and_averages(
     ]
 
 
+@pytest.mark.parametrize(
+    "contents",
+    [
+        "success,score,policy,task_id\ntrue,0.25,pi_a,easy\nfalse,0.75,pi_a,easy\n",
+        'policy,task_id,producer,score,success\npi_a,easy,"a, b",0.25,true\npi_a,easy,c,0.75,false\n',
+    ],
+    ids=["reordered", "extra-producer-column"],
+)
+def test_summary_uses_named_fields_only(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], contents: str
+) -> None:
+    # Producers may add named columns. Different values must not split a group.
+    path = tmp_path / "eval.csv"
+
+    def summary(text: str) -> dict:
+        path.write_text(text, encoding="utf-8")
+        summarize_eval_csv.summarize_csv(path, as_json=True)
+        return json.loads(capsys.readouterr().out)
+
+    canonical = "policy,task_id,score,success\npi_a,easy,0.25,true\npi_a,easy,0.75,false\n"
+    result = summary(contents)
+    assert result == summary(canonical)
+    (group,) = result["groups"]
+    assert group["runs"] == 2
+    assert group["mean_score"] == 0.5
+    assert group["successes"] == 1
+
+
 def test_summarize_csv_groups_quoted_unicode_and_multiline_records(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

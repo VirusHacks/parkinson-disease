@@ -43,6 +43,18 @@ def test_read_scores_valid_with_extra_columns_and_utf8_bom(tmp_path: Path) -> No
     }
 
 
+def test_read_scores_uses_headers_instead_of_column_positions(tmp_path: Path) -> None:
+    canonical = _write_csv(tmp_path / "canonical.csv", f"{HEADER}\npi_a,easy,p1,42,0.25\n")
+    reordered = _write_csv(
+        tmp_path / "reordered.csv",
+        "score,seed,policy,patient_profile_id,task_id\n0.25,42,pi_a,p1,easy\n",
+    )
+
+    scores = compare_eval_csv.read_scores(reordered)
+    assert scores == compare_eval_csv.read_scores(canonical)
+    assert scores == {("pi_a", "easy", "p1", 42): Decimal("0.25")}
+
+
 def test_read_scores_header_only_returns_empty_dict(tmp_path: Path) -> None:
     csv_path = _write_csv(tmp_path / "empty_rows.csv", f"{HEADER}\n")
     assert compare_eval_csv.read_scores(csv_path) == {}
