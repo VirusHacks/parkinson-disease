@@ -31,6 +31,25 @@ short_description: RL environment for adaptive closed-loop Deep Brain Stimulatio
 
 [![CI](https://github.com/VirusHacks/parkinson-disease/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VirusHacks/parkinson-disease/actions/workflows/ci.yml) [![PyPI](https://img.shields.io/pypi/v/openenv-parkinsons-motor?label=PyPI)](https://pypi.org/project/openenv-parkinsons-Motor/) [![PyPI Downloads](https://img.shields.io/pypi/dm/openenv-parkinsons-motor?label=PyPI%20downloads)](https://pepy.tech/projects/openenv-parkinsons-motor) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/VirusHacks/parkinson-disease/badge)](https://scorecard.dev/viewer/?uri=github.com/VirusHacks/parkinson-disease) [![Open Source Helpers](https://www.codetriage.com/virushacks/parkinson-disease/badges/users.svg)](https://www.codetriage.com/virushacks/parkinson-disease) [![Docs](https://img.shields.io/badge/docs-site-blue)](https://virushacks.github.io/parkinson-disease/) [![HF Space](https://img.shields.io/badge/HuggingFace-Space-blue)](https://huggingface.co/spaces/virustechhacks/parkinsons_Motor) [![Model](https://img.shields.io/badge/HuggingFace-Model-orange)](https://huggingface.co/virustechhacks/dbs-grpo-qwen3-4b) [![WandB](https://img.shields.io/badge/WandB-Training_Logs-yellow)](https://wandb.ai/daksh-jain24-spit/parkinsons-motor-env) [![YouTube](https://img.shields.io/badge/YouTube-Demo-red)](https://youtu.be/ocF6SzPHexE) [![OpenEnv](https://img.shields.io/badge/OpenEnv-Compatible-green)](https://github.com/meta-pytorch/OpenEnv) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
+
+## What one environment step returns
+
+`MotorAssistGymEnv.step(action)` in `parkinsons_Motor/gym_env.py` returns a five item tuple:
+
+```python
+observation, reward, terminated, truncated, info = env.step(env.action_space.sample())
+```
+
+| Value | Meaning |
+| --- | --- |
+| `observation` | The observation after the action. Its `done` field also drives `terminated`. |
+| `reward` | A float. In `cumulative` reward mode it is the cumulative reward. In `incremental` mode it is the change since the previous step. |
+| `terminated` | `True` when the episode is done, taken from `observation.done`. |
+| `truncated` | Always `False` in the current implementation. The environment does not report a separate time limit truncation. |
+| `info` | A dictionary with `cumulative_reward` and `reward_mode`, so callers can tell which reward convention produced the returned `reward`. |
+
+Callers should check `terminated` to decide when to reset the episode, and should not rely on `truncated` becoming `True`.
+
 [Intended use](#intended-use-and-medical-disclaimer) · [Installation](#installation) · [The Problem](#the-problem) · [What This Is](#what-this-is) · [How It Works](#how-it-works) · [Tasks](#tasks) · [Training](#training) · [Results](#results) · [Quick Start](#quick-start) · [Docs](#docs) · [Cite](#how-to-cite)
 
 ---
