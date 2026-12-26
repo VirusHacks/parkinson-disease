@@ -662,3 +662,22 @@ def test_render_terminal_reward_matches_step_return_and_clears_on_task_switch(re
         )
     finally:
         env.close()
+
+
+def test_explicit_profile_on_first_seeded_reset_then_default() -> None:
+    env = gym_env.MotorAssistGymEnv("hard")
+    try:
+        _, info = env.reset(seed=7, options={"patient_profile_id": "fragile"})
+        assert info["patient_profile_id"] == "fragile"
+        assert info["step"] == 0
+
+        _, info = env.reset(seed=7)
+        fresh_env = gym_env.MotorAssistGymEnv("hard")
+        try:
+            _, fresh_info = fresh_env.reset(seed=7)
+        finally:
+            fresh_env.close()
+        assert info["patient_profile_id"] == fresh_info["patient_profile_id"]
+        assert info["step"] == 0
+    finally:
+        env.close()
