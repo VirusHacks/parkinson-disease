@@ -79,6 +79,36 @@ uv sync --locked --extra dev --extra analysis
 uv run pytest tests/test_training_plots.py
 ```
 
+#### Keep the extras you need
+
+`uv sync` is exact: it installs the extras you name and removes packages that belong only to others.
+Running `uv sync --locked --extra dev` after the command above therefore uninstalls matplotlib. Name
+every extra you need in one command, and add `--extra rl` in the same way.
+
+To add an extra to an environment you already use, pass `--inexact`, which removes nothing:
+
+```bash
+uv sync --locked --inexact --extra analysis
+```
+
+The tradeoff is that packages from earlier installs stay too, so a test can pass for you and fail in
+a clean environment. Before you report a result, sync again without `--inexact`.
+
+Tests for a missing optional package are skipped, not failed. `-rs` prints the reason:
+
+```bash
+uv run pytest tests/test_training_plots.py -rs
+```
+
+`could not import 'matplotlib'` means that the `analysis` extra is missing. This command confirms it
+with an import error, or prints nothing when the extra is there:
+
+```bash
+uv run python -c "import matplotlib, pandas"
+```
+
+Other skips can be intended, for example tests that need the network, so read the reason first.
+
 For documentation links:
 
 ```bash
