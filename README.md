@@ -360,7 +360,7 @@ observation, reward, terminated, truncated, info = env.step(env.action_space.sam
 | `reward` | A float. With the default `reward_mode="dense"` it is the per step shaping reward, or `0.0` if there is none. With `reward_mode="terminal"` it is the episode grade on the terminating step and `0.0` before that. With `reward_mode="dense+terminal"` it is the shaping reward plus, on the terminating step, the episode grade. |
 | `terminated` | `True` when the underlying observation reports `done`, which is how the episode ends. |
 | `truncated` | Always `False` in the current implementation. There is no separate time limit truncation, so check `terminated` to decide when to reset. |
-| `info` | A dictionary with `task_id`, `patient_profile_id`, `seed` and `step`. On the terminating step it also carries `grader_score`, `grader_feedback`, `success` and `final_observation`. |
+| `info` | A dictionary with `task_id`, `patient_profile_id`, `seed` and `step`. On the terminating step it also carries `grader_score`, `episode_success` and `grader_components`. |
 
 **Train with GRPO on Colab/Kaggle**
 
