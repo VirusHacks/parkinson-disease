@@ -33,7 +33,9 @@ def test_read_scores_valid_with_extra_columns_and_utf8_bom(tmp_path: Path, newli
             "\ufeffpolicy,task_id,patient_profile_id,seed,score,success\n"
             "pi_a,easy,p1,0,0.25,true\n"
             "pi_b,hard,p2,-1,1.50,false\n"
-        ).replace("\n", newline).encode("utf-8")
+        )
+        .replace("\n", newline)
+        .encode("utf-8")
     )
 
     scores = compare_eval_csv.read_scores(csv_path)
