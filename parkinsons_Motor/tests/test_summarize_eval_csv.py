@@ -40,12 +40,13 @@ def test_parse_csv_bool_invalid(raw: str) -> None:
         summarize_eval_csv.parse_csv_bool(raw)
 
 
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
 def test_summarize_csv_groups_and_averages(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], newline: str
 ) -> None:
     csv_file = tmp_path / "eval.csv"
     csv_file.write_text(
-        "\n".join(
+        newline.join(
             [
                 "policy,task_id,score,success",
                 "grpo,task_b,0.5,False",
@@ -55,8 +56,9 @@ def test_summarize_csv_groups_and_averages(
                 "grpo,task_a,0.75, true ",
             ]
         )
-        + "\n",
+        + newline,
         encoding="utf-8",
+        newline="",
     )
 
     summarize_eval_csv.summarize_csv(csv_file)
