@@ -25,14 +25,17 @@ def _write_csv(path: Path, contents: str) -> Path:
     return path
 
 
-def test_read_scores_valid_with_extra_columns_and_utf8_bom(tmp_path: Path) -> None:
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_read_scores_valid_with_extra_columns_and_utf8_bom(tmp_path: Path, newline: str) -> None:
     csv_path = tmp_path / "scores.csv"
     csv_path.write_bytes(
         (
             "\ufeffpolicy,task_id,patient_profile_id,seed,score,success\n"
             "pi_a,easy,p1,0,0.25,true\n"
             "pi_b,hard,p2,-1,1.50,false\n"
-        ).encode("utf-8")
+        )
+        .replace("\n", newline)
+        .encode("utf-8")
     )
 
     scores = compare_eval_csv.read_scores(csv_path)
