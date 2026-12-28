@@ -28,6 +28,21 @@ uv sync --extra dev --extra rl
 
 In a source checkout, run Python and installed commands through `uv run`.
 
+## Quickstart
+
+Create the environment with `gymnasium.make` and pass a seed to `reset` for a reproducible first episode:
+
+```python
+import gymnasium
+import parkinsons_Motor.gym_env  # registers MotorAssist/<task>-v0
+
+env = gymnasium.make("MotorAssist/medium-v0")
+obs, info = env.reset(seed=42)
+obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+print(obs.shape, reward, terminated, truncated)
+env.close()
+```
+
 ## Use
 
 ```python
