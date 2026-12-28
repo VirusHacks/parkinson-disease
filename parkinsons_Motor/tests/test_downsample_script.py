@@ -1,5 +1,6 @@
 """scripts/data/downsample_fleming_outputs.py reproduces the x100 thinning without touching its input."""
 
+import csv
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +34,20 @@ def test_factor_is_configurable(tmp_path: Path) -> None:
     make_raw(raw, rows=10)
     assert run(str(raw), "--output", str(out), "--factor", "5").returncode == 0
     assert (out / "Force_times.csv").read_text().split() == ["0", "5"]
+
+
+def test_retained_rows_preserve_quoted_and_unicode_fields(tmp_path: Path) -> None:
+    raw, out = tmp_path / "raw", tmp_path / "out"
+    make_raw(raw, rows=3)
+    name = "Force_times.csv"
+    (raw / name).write_text('0,"Café, nord"\n1,skip\n2,"東京, ""est"""\n', encoding="utf-8")
+    result = run(str(raw), "--output", str(out), "--factor", "2")
+    assert result.returncode == 0, result.stderr
+    with (out / name).open(encoding="utf-8", newline="") as stream:
+        assert list(csv.reader(stream, strict=True)) == [
+            ["0", "Café, nord"],
+            ["2", '東京, "est"'],
+        ]
 
 
 def test_refuses_to_overwrite_its_input(tmp_path: Path) -> None:
