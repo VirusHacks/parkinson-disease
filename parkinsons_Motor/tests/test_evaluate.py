@@ -252,6 +252,26 @@ def test_files_round_trip(report, tmp_path):
     assert {r["policy"] for r in rows} == {"const_mid", "reference"}
 
 
+def test_report_keeps_an_explicit_seed_of_zero(tmp_path):
+    """Seed 0 is a real seed: it must not be dropped, nulled or replaced by a default."""
+    first = evaluate(["const_mid"], ["easy"], [0])
+    assert first["config"]["seeds"] == [0]
+    (episode,) = first["episodes"]
+    assert type(episode["seed"]) is int and episode["seed"] == 0
+
+    json_path, csv_path = write_report(first, tmp_path / "zero")
+    saved = json.loads(json_path.read_text(encoding="utf-8"))
+    assert saved["config"]["seeds"] == [0]
+    assert type(saved["episodes"][0]["seed"]) is int and saved["episodes"][0]["seed"] == 0
+    with csv_path.open(encoding="utf-8", newline="") as f:
+        assert [row["seed"] for row in csv.DictReader(f)] == ["0"]
+
+    # The same seed gives the same episode again.
+    again = evaluate(["const_mid"], ["easy"], [0])
+    assert again["episodes"] == first["episodes"]
+    assert again["results"] == first["results"]
+
+
 def test_cli_writes_both_files(tmp_path, capsys):
     main(["--policies", "no_dbs", "--tasks", "easy", "--seeds", "0", "--out", str(tmp_path / "x")])
     assert (tmp_path / "x.json").exists() and (tmp_path / "x.csv").exists()
