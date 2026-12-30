@@ -50,6 +50,38 @@ Python, even before `uv sync`. If a calibration CSV cannot be read, the doctor n
 and exits with status 1. Check its path and read permissions. In `--json` mode,
 `calibration.unreadable` maps each affected filename to its error and is omitted otherwise.
 
+#### Optional packages in the report
+
+The `Optional:` section lists packages the simulator does not need. A line that starts with `[--]`
+is not a failure: the doctor can still end with `Setup looks good.` and exit with status 0. With
+only the core packages installed, it looks like this:
+
+```text
+Optional:
+  [--] matplotlib is not installed (analysis extra)
+         fix: cd parkinsons_Motor; uv sync --inexact --extra analysis
+  [--] pandas is not installed (analysis extra)
+         fix: cd parkinsons_Motor; uv sync --inexact --extra analysis
+  [--] gymnasium is not installed (rl extra)
+         fix: cd parkinsons_Motor; uv sync --inexact --extra rl
+Setup looks good.
+```
+
+Install an extra only if you need what it adds:
+
+| Extra | Packages | For | Instructions |
+|---|---|---|---|
+| `analysis` | matplotlib, pandas | Plotting scripts and training dashboards | [Plot a trajectory](docs/EXTENDING.md#inspect-a-saved-trajectory) |
+| `rl` | gymnasium | The Gymnasium interface for RL libraries | [RL guide](docs/RL.md) |
+| `dev` | gymnasium, pytest and the other test tools | Running the tests | [Development setup](#development-setup) |
+
+`dev` already includes gymnasium, so after `uv sync --extra dev` only the two `analysis` packages
+are listed as missing. The suggested fix uses `--inexact` to keep the extras you already have. See
+[Keep the extras you need](docs/CONTRIBUTOR_START.md#keep-the-extras-you-need).
+
+GRPO training needs more packages, which no extra installs and the doctor does not check. See the
+comment above `analysis` in [`pyproject.toml`](parkinsons_Motor/pyproject.toml).
+
 Common tasks are also available through `make` (run `make help`: `make install`, `make test`,
 `make lint`, `make serve`, …).
 
