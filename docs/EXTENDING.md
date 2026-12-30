@@ -162,6 +162,33 @@ print(f"reward: {loaded.steps[0].reward}")
 print(f"beta_arv: {loaded.steps[0].observation['beta_arv']}")
 ```
 
+## Tune a policy without touching the leaderboard seeds
+
+`pid_tuned` shows how to search for settings and still report a fair score. It uses two separate
+seed sets:
+
+| Step | Seeds | Where |
+|---|---|---|
+| Search the settings on `hard` | 1000-1031 (32 seeds) | [`evaluation/pid_search.py`](../parkinsons_Motor/evaluation/pid_search.py) writes [`outputs/search/pid_search.json`](../outputs/search/pid_search.json) |
+| Report the score on every task | 0-9 (10 seeds) | the `pid_tuned` row in [LEADERBOARD.md](./LEADERBOARD.md) |
+
+To repeat the search, run this from `parkinsons_Motor/`. These are the default task, seeds,
+population and iterations. It runs 64 × 32 × 30 = 61,440 episodes:
+
+```bash
+uv run python -m parkinsons_Motor.evaluation.pid_search
+```
+
+**Why the seeds differ.** A seed fixes the random parts of an episode. A search tries many
+settings and keeps the ones that score best, and some of those win because they happen to suit
+the seeds they were tried on. On the same seeds the score includes that luck, so it comes out too
+high. New seeds measure how the settings do on episodes the search never saw. It is the same
+reason an exam should not reuse the practice questions.
+
+The search refuses any seed from 0-9 with an error. If you tune your own policy, keep the same
+split: search on seeds outside 0-9, choose the final settings there, and only then run seeds 0-9.
+Changing settings after looking at the 0-9 scores turns those seeds into training seeds.
+
 ## Changing existing dynamics, rewards or graders
 
 That changes published numbers. Follow "Changes that affect results" in
