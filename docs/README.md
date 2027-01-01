@@ -4,6 +4,15 @@
 
 Start with the [project README](../README.md) for an overview, installation and a quick start.
 
+## Start here
+
+New here? This short route covers your first ten minutes:
+
+1. Read [PROBLEM.md](./PROBLEM.md) for what the benchmark is trying to solve.
+2. Follow [TUTORIAL.md](./TUTORIAL.md) to run your first episode.
+3. Check [LIMITATIONS.md](./LIMITATIONS.md) before drawing conclusions from a run.
+4. Want to help out? See [CONTRIBUTOR_START.md](./CONTRIBUTOR_START.md) for a first contribution.
+
 ## How the environment works
 
 | Document | What it covers |
